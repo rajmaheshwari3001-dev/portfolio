@@ -31,6 +31,8 @@
     --accent-cyan:        #62E6E8;
     --accent-cyan-dim:    #3FB9BC;
     --accent-cyan-deep:   #1C6E73;
+    --accent-blue:        #4D9FFF;
+    --accent-blue-deep:   #1D4ED8;
     --accent-gold:        #D6AE68;
     --accent-gold-dim:    #A9844F;
     --accent-gold-bright: #FFF0C2;
@@ -44,7 +46,8 @@
     --status-cached:  #FFB45E;
 
     /* -- Light: gradients are directional light sources, not decoration --- */
-    --gradient-aurora:     linear-gradient(110deg, #62E6E8 0%, #4D9FFF 55%, #7B61FF 100%);
+    --gradient-signature:  linear-gradient(125deg, #BAE6FD 0%, #4D9FFF 45%, #2563EB 100%);
+    --gradient-aurora:     linear-gradient(115deg, #62E6E8 0%, #4D9FFF 52%, #2563EB 100%);
     --gradient-champagne:  linear-gradient(120deg, #A9844F 0%, #E2C27D 52%, #FFF0C2 100%);
     --gradient-cyan-fade:  linear-gradient(180deg, rgba(98, 230, 232, 0.16) 0%, rgba(98, 230, 232, 0) 100%);
     --gradient-sheen:      linear-gradient(100deg, transparent 20%, rgba(244, 245, 247, 0.10) 45%, rgba(98, 230, 232, 0.14) 55%, transparent 80%);

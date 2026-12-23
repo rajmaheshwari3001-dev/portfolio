@@ -177,18 +177,18 @@
         });
     }
 
-    /* Tonal hierarchy: strongest value highlighted in cyan, peers in calm slate. */
+    /* Tonal hierarchy: signature electric blue/cyan highlights peaks, calm slate for peers. */
     function tonalColors(values) {
         var peak = Math.max.apply(null, values.concat([0]));
         return values.map(function (v) {
-            return v === peak && peak > 0 ? '#62E6E8' : '#2C3748';
+            return v === peak && peak > 0 ? '#4D9FFF' : '#263244';
         });
     }
 
     function tonalBorders(values) {
         var peak = Math.max.apply(null, values.concat([0]));
         return values.map(function (v) {
-            return v === peak && peak > 0 ? '#62E6E8' : '#475569';
+            return v === peak && peak > 0 ? '#62E6E8' : '#3E4C63';
         });
     }
 

@@ -645,25 +645,41 @@ html.is-booted #loader { opacity: 0; visibility: hidden; pointer-events: none; }
     color: transparent;
     -webkit-text-fill-color: transparent;
 }
-.gradient-blue, .gradient-cyan {
+.gradient-blue, .gradient-signature {
+    background-image: var(--gradient-signature);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+}
+.gradient-cyan {
     background-image: var(--gradient-aurora);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     -webkit-text-fill-color: transparent;
 }
-/* Unified editorial tonal hierarchy across secondary chapters: calm silver-ivory
-   for clarity, reserving Champagne Gold for hero focal statements. */
-.gradient-purple, .gradient-emerald, .gradient-rose, .gradient-silver, .gradient-obsidian {
-    background-image: linear-gradient(135deg, #F4F5F7 0%, #B4BBC4 65%, #62E6E8 100%);
+/* Secondary gradient aliases map consistently into the single signature blue-cyan
+   and obsidian-silver system so pages share one visual language. */
+.gradient-purple, .gradient-emerald, .gradient-rose {
+    background-image: var(--gradient-signature);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     -webkit-text-fill-color: transparent;
 }
-.theme-light .gradient-emerald, .theme-light .gradient-silver, .theme-light .gradient-rose,
-.theme-light .gradient-purple, .theme-light .gradient-obsidian {
-    background-image: linear-gradient(135deg, #F4F5F7 0%, #CBD5E1 60%, #94A3B8 100%);
+.gradient-silver, .gradient-obsidian {
+    background-image: linear-gradient(135deg, #F4F5F7 0%, #94A3B8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+}
+.theme-light .gradient-emerald, .theme-light .gradient-rose, .theme-light .gradient-purple {
+    background-image: var(--gradient-signature);
+}
+.theme-light .gradient-silver, .theme-light .gradient-obsidian {
+    background-image: linear-gradient(135deg, #F4F5F7 0%, #CBD5E1 65%, #94A3B8 100%);
 }
 .theme-light .gradient-amber, .theme-light .gradient-gold {
     background-image: var(--gradient-champagne);
@@ -1889,7 +1905,12 @@ canvas { max-width: 100%; }
 /* ==========================================================================
    17. CONTACT — the finale, 80% intensity
    ========================================================================== */
-#contact { text-align: center; }
+#contact {
+    text-align: center;
+    background:
+        radial-gradient(64% 48% at 50% 10%, rgba(37, 99, 235, 0.14) 0%, rgba(77, 159, 255, 0.05) 45%, transparent 72%),
+        var(--surface-sunken);
+}
 .contact-actions {
     display: flex;
     flex-wrap: wrap;
