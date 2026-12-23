@@ -46,7 +46,7 @@
     --status-cached:  #FFB45E;
 
     /* -- Light: gradients are directional light sources, not decoration --- */
-    --gradient-signature:  linear-gradient(125deg, #BAE6FD 0%, #4D9FFF 45%, #2563EB 100%);
+    --gradient-signature:  linear-gradient(125deg, #E0F2FE 0%, #60A5FA 48%, #2563EB 100%);
     --gradient-aurora:     linear-gradient(115deg, #62E6E8 0%, #4D9FFF 52%, #2563EB 100%);
     --gradient-champagne:  linear-gradient(120deg, #A9844F 0%, #E2C27D 52%, #FFF0C2 100%);
     --gradient-cyan-fade:  linear-gradient(180deg, rgba(98, 230, 232, 0.16) 0%, rgba(98, 230, 232, 0) 100%);

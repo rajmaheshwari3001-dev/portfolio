@@ -752,7 +752,7 @@ main#swup > div > section.chapter:first-of-type:not(.full-height) {
 .chapter > .content-wrapper > .editorial-text-small { max-width: 72ch; }
 
 .align-center { text-align: center; }
-.align-center p { margin-inline: auto; }
+.align-center p, .text-center p { margin-inline: auto; }
 .text-center { text-align: center; }
 .flex-center { display: flex; align-items: center; justify-content: center; }
 
