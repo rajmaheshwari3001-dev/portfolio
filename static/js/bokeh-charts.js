@@ -80,6 +80,26 @@
         grid.grid_line_dash = [];
     }
 
+    function applyFigureStyling(fig, opts) {
+        var below = fig.below || [];
+        var left = fig.left || [];
+        var center = fig.center || [];
+        var i;
+
+        for (i = 0; i < below.length; i++) {
+            styleAxis(below[i], !!opts.horizontal);
+        }
+        for (i = 0; i < left.length; i++) {
+            styleAxis(left[i], !opts.horizontal);
+        }
+        for (i = 0; i < center.length; i++) {
+            var item = center[i];
+            if (!item || (item.type !== 'Grid' && typeof item.dimension === 'undefined')) continue;
+            var wantVisible = opts.horizontal ? (item.dimension === 0) : (item.dimension === 1);
+            styleGrid(item, wantVisible);
+        }
+    }
+
     function baseFigure(Bokeh, opts) {
         var fig = Bokeh.Plotting.figure({
             height: opts.height || 308,
@@ -89,8 +109,8 @@
             x_axis_type: opts.x_axis_type || 'auto',
             tools: 'pan,reset',
             toolbar_location: 'above',
-            background_fill_color: '#0D1117',
-            border_fill_color: '#0D1117',
+            background_fill_color: null,
+            border_fill_color: null,
             outline_line_color: null,
             min_border_left: opts.left_pad != null ? opts.left_pad : 40,
             min_border_right: 18,
@@ -103,13 +123,12 @@
             fig.toolbar.autohide = true;
         }
 
-        styleAxis(fig.xaxis[0], !!opts.horizontal);
-        styleAxis(fig.yaxis[0], !opts.horizontal);
-        styleGrid(fig.xgrid[0], !!opts.horizontal);
-        styleGrid(fig.ygrid[0], !opts.horizontal);
+        applyFigureStyling(fig, opts);
 
-        if (opts.y_label && fig.yaxis[0]) fig.yaxis[0].axis_label = opts.y_label;
-        if (opts.x_label && fig.xaxis[0]) fig.xaxis[0].axis_label = opts.x_label;
+        var left = fig.left || [];
+        var below = fig.below || [];
+        if (opts.y_label && left[0]) left[0].axis_label = opts.y_label;
+        if (opts.x_label && below[0]) below[0].axis_label = opts.x_label;
         return fig;
     }
 
