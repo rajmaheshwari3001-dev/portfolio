@@ -70,6 +70,16 @@
     --glow-gold-s: 0 0 0 1px rgba(214, 174, 104, 0.26), 0 0 22px rgba(214, 174, 104, 0.12);
     --glow-gold-m: 0 0 0 1px rgba(214, 174, 104, 0.38), 0 0 40px rgba(214, 174, 104, 0.18);
 
+    /* -- Golden Ratio (phi = 1.618) modular proportions -------------------- */
+    --phi:           1.618;
+    --phi-inv:       0.618;
+    --phi-minor:     0.382;
+    --space-phi-xs:  0.618rem;
+    --space-phi-sm:  1rem;
+    --space-phi-md:  1.618rem;
+    --space-phi-lg:  2.618rem;
+    --space-phi-xl:  4.236rem;
+
     /* -- Spacing scale: 4 -> 160, nothing off-scale ------------------------ */
     --space-1:  4px;
     --space-2:  8px;
@@ -127,10 +137,10 @@
     --tracking-label:    0.22em;
 
     --leading-none:   1;
-    --leading-tight:  1.06;
-    --leading-snug:   1.28;
-    --leading-normal: 1.6;
-    --leading-loose:  1.75;
+    --leading-tight:  1.12;
+    --leading-snug:   1.382;
+    --leading-normal: 1.618;
+    --leading-loose:  1.809;
 
     /* -- Motion: every duration is a named decision ------------------------ */
     --motion-instant:   90ms;

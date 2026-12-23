@@ -120,7 +120,16 @@ h1, h2, h3, h4, h5, h6 {
     font-family: "Phosphor" !important;
 }
 
-p { text-wrap: pretty; max-width: 72ch; }
+p {
+    font-family: var(--font-body);
+    line-height: var(--leading-normal);
+    letter-spacing: 0.006em;
+    word-spacing: 0.02em;
+    text-wrap: pretty;
+    max-width: 61.8ch;
+}
+p + p { margin-top: var(--space-phi-md); }
+h1 + p, h2 + p, h3 + p { margin-top: var(--space-phi-sm); }
 
 a {
     color: var(--accent-cyan);
@@ -528,9 +537,9 @@ html.is-booted #loader { opacity: 0; visibility: hidden; pointer-events: none; }
 .massive-text-small { font-size: var(--text-h2); }
 
 .section-title {
-    font-family: var(--font-display);
+    font-family: var(--font-mono);
     font-size: var(--text-eyebrow);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: var(--tracking-label);
     text-transform: uppercase;
     color: var(--text-meta);
@@ -548,7 +557,7 @@ html.is-booted #loader { opacity: 0; visibility: hidden; pointer-events: none; }
 
 .sub-label,
 .eyebrow {
-    font-family: var(--font-display);
+    font-family: var(--font-mono);
     font-size: var(--text-eyebrow);
     font-weight: 500;
     letter-spacing: var(--tracking-label);
@@ -557,18 +566,24 @@ html.is-booted #loader { opacity: 0; visibility: hidden; pointer-events: none; }
 }
 
 .lead-text {
-    font-size: var(--text-lead);
-    line-height: var(--leading-snug);
+    font-family: var(--font-body);
+    font-size: clamp(1.0625rem, 0.96rem + 0.45vw, 1.3125rem);
+    line-height: var(--leading-normal);
+    letter-spacing: 0.004em;
     color: var(--text-secondary);
 }
 .editorial-text {
-    font-size: var(--text-lead);
+    font-family: var(--font-body);
+    font-size: clamp(1.0625rem, 0.98rem + 0.35vw, 1.28rem);
     line-height: var(--leading-normal);
+    letter-spacing: 0.005em;
     color: var(--text-secondary);
 }
 .editorial-text-small {
+    font-family: var(--font-body);
     font-size: var(--text-body);
-    line-height: var(--leading-loose);
+    line-height: var(--leading-normal);
+    letter-spacing: 0.006em;
     color: var(--text-meta);
 }
 .text-muted { color: var(--text-meta); }
@@ -661,8 +676,8 @@ html.is-booted #loader { opacity: 0; visibility: hidden; pointer-events: none; }
 
 .split-layout {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: clamp(var(--space-7), 6vw, var(--space-11));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr);
+    gap: clamp(var(--space-phi-lg), 6vw, var(--space-11));
     align-items: start;
 }
 
@@ -829,18 +844,19 @@ a[data-external] .link-external-icon { opacity: 0.65; font-size: 0.9em; }
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: var(--space-4);
 }
-.about-bento-item { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); }
+.about-bento-item { padding: var(--space-phi-md) var(--space-5); display: flex; flex-direction: column; gap: var(--space-phi-xs); }
 .about-bento-num {
-    font-family: var(--font-display);
-    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    font-family: var(--font-mono);
+    font-size: clamp(1.75rem, 2.8vw, 2.45rem);
     font-weight: 600;
     line-height: 1;
-    letter-spacing: var(--tracking-tightest);
+    letter-spacing: var(--tracking-tight);
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
+    transition: color 360ms var(--ease-ui), text-shadow 360ms var(--ease-ui);
 }
 .about-bento-label {
-    font-family: var(--font-display);
+    font-family: var(--font-mono);
     font-size: var(--text-eyebrow);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
@@ -851,8 +867,8 @@ a[data-external] .link-external-icon { opacity: 0.65; font-size: 0.9em; }
     font-size: 2rem;
 }
 .about-name-display {
-    font-size: clamp(2rem, 4.5vw, 5rem);
-    line-height: 1;
+    font-size: clamp(2rem, 3.6vw, 4.35rem);
+    line-height: 1.04;
     white-space: nowrap;
 }
 
@@ -1033,10 +1049,17 @@ html[data-video="off"] .hero-video { display: none; }
 /* ==========================================================================
    11. PROJECTS — case studies, separated actions
    ========================================================================== */
-.project-chapter, .project-chapter.reverse {
+.project-chapter {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(var(--space-7), 6vw, var(--space-10));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.382fr);
+    gap: clamp(var(--space-phi-lg), 6vw, var(--space-10));
+    align-items: start;
+    padding-block: var(--block-gap);
+}
+.project-chapter.reverse {
+    display: grid;
+    grid-template-columns: minmax(0, 1.382fr) minmax(0, 1fr);
+    gap: clamp(var(--space-phi-lg), 6vw, var(--space-10));
     align-items: start;
     padding-block: var(--block-gap);
 }
@@ -1364,7 +1387,7 @@ html[data-video="off"] .hero-video { display: none; }
 .gh-name { font-family: var(--font-display); font-size: var(--text-h4); color: var(--text-primary); font-weight: 600; }
 .gh-metrics { display: flex; gap: var(--space-6); margin-top: var(--space-3); }
 .gh-metrics .num {
-    font-family: var(--font-display);
+    font-family: var(--font-mono);
     font-size: var(--text-h3);
     font-weight: 600;
     color: var(--accent-cyan);
@@ -1443,7 +1466,7 @@ ul.lc-lang-list, ul.lc-recent-list { padding: 0; }
 .lc-stat-box.box-med  { border-color: rgba(255, 180, 94, 0.3); }
 .lc-stat-box.box-hard { border-color: rgba(255, 105, 120, 0.3); }
 .stat-header {
-    font-family: var(--font-display);
+    font-family: var(--font-mono);
     font-size: var(--text-eyebrow);
     letter-spacing: var(--tracking-label);
     text-transform: uppercase;
@@ -1453,7 +1476,7 @@ ul.lc-lang-list, ul.lc-recent-list { padding: 0; }
 .box-med  .stat-header { color: var(--status-warning); }
 .box-hard .stat-header { color: var(--status-error); }
 .stat-val {
-    font-family: var(--font-display);
+    font-family: var(--font-mono);
     font-size: var(--text-h2);
     font-weight: 600;
     color: var(--text-primary);
@@ -1467,14 +1490,14 @@ ul.lc-lang-list, ul.lc-recent-list { padding: 0; }
 .bento-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-4); }
 .bento-stat { display: flex; flex-direction: column; gap: var(--space-1); }
 .bento-stat-label {
-    font-family: var(--font-display);
+    font-family: var(--font-mono);
     font-size: var(--text-eyebrow);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
     color: var(--text-meta);
 }
 .bento-stat-value {
-    font-family: var(--font-display);
+    font-family: var(--font-mono);
     font-size: var(--text-h3);
     font-weight: 600;
     color: var(--text-primary);
@@ -1487,11 +1510,13 @@ ul.lc-lang-list, ul.lc-recent-list { padding: 0; }
     gap: var(--space-3);
     padding: var(--space-3);
     border-bottom: 1px solid var(--line-hairline);
+    font-family: var(--font-body);
     font-size: var(--text-small);
+    line-height: var(--leading-snug);
     color: var(--text-secondary);
 }
-.lang-name { color: var(--text-primary); }
-.lang-count, .recent-time { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-meta); }
+.lang-name { color: var(--text-primary); font-family: var(--font-body); }
+.lang-count, .recent-time { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-meta); font-variant-numeric: tabular-nums; }
 
 .neural-rings-container { position: relative; }
 /* The solved total sits in the hollow centre of the doughnut. */
@@ -1507,14 +1532,14 @@ ul.lc-lang-list, ul.lc-recent-list { padding: 0; }
     text-align: center;
 }
 .ring-label {
-    font-family: var(--font-display);
+    font-family: var(--font-mono);
     font-size: var(--text-eyebrow);
     letter-spacing: var(--tracking-label);
     text-transform: uppercase;
     color: var(--text-meta);
 }
 .ring-total {
-    font-family: var(--font-display);
+    font-family: var(--font-mono);
     font-size: var(--text-h2);
     font-weight: 600;
     color: var(--accent-cyan);
@@ -1552,11 +1577,19 @@ ul.lc-lang-list, ul.lc-recent-list { padding: 0; }
 .dashboard-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: var(--space-6);
+    gap: var(--space-phi-md);
     align-items: stretch;
 }
+@media (min-width: 960px) {
+    .dashboard-grid {
+        grid-template-columns: minmax(0, 1.236fr) minmax(0, 1fr);
+    }
+    .dashboard-grid > article:only-child {
+        grid-column: 1 / -1;
+    }
+}
 .dashboard-card {
-    padding: var(--space-6);
+    padding: var(--space-phi-lg) var(--space-phi-md);
     border-radius: var(--radius-xl) !important;
     background: linear-gradient(180deg, rgba(244, 245, 247, 0.05), rgba(244, 245, 247, 0.02)) !important;
     border: 1px solid var(--line-hairline) !important;
@@ -2285,19 +2318,25 @@ html.is-transitioning.stuck .transition-sweep { display: none; }
 }
 .rm-toast[data-kind="success"] { border-color: rgba(81, 216, 138, 0.5); }
 
-/* Home Page — Explore Grid */
+/* Home Page — Explore Grid (Golden Ratio card rhythm) */
 .home-explore-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: var(--space-5);
-    margin-top: var(--space-7);
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: var(--space-phi-md);
+    margin-top: var(--space-phi-lg);
+}
+@media (min-width: 960px) {
+    .home-explore-grid {
+        grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+        gap: var(--space-phi-lg) var(--space-phi-md);
+    }
 }
 .explore-card {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-6);
+    gap: var(--space-phi-xs);
+    padding: var(--space-phi-lg) var(--space-phi-md);
     border-radius: var(--radius-l);
     background: linear-gradient(180deg, rgba(244, 245, 247, 0.045) 0%, rgba(244, 245, 247, 0.015) 100%);
     border: 1px solid var(--line-hairline);
@@ -2323,14 +2362,17 @@ html.is-transitioning.stuck .transition-sweep { display: none; }
     font-size: 1.25rem;
 }
 .explore-card h3 {
+    font-family: var(--font-display) !important;
     font-size: var(--text-h4);
     font-weight: 600;
     color: var(--text-primary);
 }
 .explore-card p {
+    font-family: var(--font-body);
     font-size: var(--text-small);
     color: var(--text-meta);
     line-height: var(--leading-normal);
+    letter-spacing: 0.006em;
     margin: 0;
 }
 .explore-card-cta {
@@ -2679,4 +2721,84 @@ html.is-transitioning.stuck .transition-sweep { display: none; }
     transform: scale(1.85);
     background: var(--accent-cyan) !important;
     box-shadow: 0 0 18px rgba(98, 230, 232, 0.95), 0 0 32px rgba(214, 174, 104, 0.45) !important;
+}
+
+/* ==========================================================================
+   LIVING TELEMETRY & CONTEXT-CONSISTENT TYPE ENFORCEMENT
+   ========================================================================== */
+.hero-heartbeat {
+    color: var(--status-success);
+    font-size: 0.68rem;
+    letter-spacing: var(--tracking-wide);
+    opacity: 0.9;
+}
+
+.is-calibrating {
+    color: var(--accent-cyan) !important;
+    text-shadow: 0 0 16px rgba(98, 230, 232, 0.45);
+}
+
+.is-settled {
+    color: var(--accent-gold-bright) !important;
+    text-shadow: 0 0 22px rgba(214, 174, 104, 0.48);
+    transition: color 700ms var(--ease-cinematic), text-shadow 700ms var(--ease-cinematic);
+}
+
+/* Ambient breathing cycle (6.18s = 1000 * phi^3.78 ms) with golden stagger */
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="off"]):not([data-motion="reduced"]) .about-bento-item,
+    html:not([data-motion="off"]):not([data-motion="reduced"]) .lc-stat-box,
+    html:not([data-motion="off"]):not([data-motion="reduced"]) .gh-profile-card {
+        animation: living-breath 6.18s var(--ease-in-out) infinite;
+    }
+    html:not([data-motion="off"]):not([data-motion="reduced"]) .about-bento-item:nth-child(2),
+    html:not([data-motion="off"]):not([data-motion="reduced"]) .lc-stat-box:nth-child(2) {
+        animation-delay: 1.618s;
+    }
+    html:not([data-motion="off"]):not([data-motion="reduced"]) .about-bento-item:nth-child(3),
+    html:not([data-motion="off"]):not([data-motion="reduced"]) .lc-stat-box:nth-child(3) {
+        animation-delay: 2.618s;
+    }
+    html:not([data-motion="off"]):not([data-motion="reduced"]) .about-bento-item:nth-child(4) {
+        animation-delay: 4.236s;
+    }
+}
+
+@keyframes living-breath {
+    0%, 100% {
+        border-color: var(--line-hairline);
+        box-shadow: var(--elev-1);
+    }
+    50% {
+        border-color: rgba(98, 230, 232, 0.24);
+        box-shadow: var(--elev-2), 0 0 24px rgba(98, 230, 232, 0.07);
+    }
+}
+
+/* Context-dependent font consistency overriding legacy style.css */
+.animated-counter,
+#hero-lc-pill,
+#hero-gh-pill,
+.tag,
+.badge,
+.tech-labels span,
+.filter-chip,
+.proof-card dt,
+.proof-label,
+.hero-meta .accent,
+.hero-scroll-indicator {
+    font-family: var(--font-mono) !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.case-study-details p,
+.comp-desc,
+.cred-detail,
+.cred-org,
+.pro-tl-content p,
+.proof-card dd,
+.proj-feature-list {
+    font-family: var(--font-body) !important;
+    line-height: var(--leading-normal);
+    letter-spacing: 0.005em;
 }

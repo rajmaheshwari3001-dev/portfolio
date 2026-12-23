@@ -138,21 +138,29 @@
         }
 
         var from = typeof options.from === 'number' && isFinite(options.from) ? options.from : 0;
-        var dur = duration || 1400;
+        var dur = duration || 2618;
+
+        if (el._settleTimer) {
+            window.clearTimeout(el._settleTimer);
+            el._settleTimer = null;
+        }
+        el.classList.remove('is-settled');
 
         if (RM.reduced() || document.hidden || !window.requestAnimationFrame) {
+            el.classList.remove('is-calibrating');
             var finalStr = formatVal(target);
             el.textContent = finalStr;
             el.setAttribute('data-text', finalStr);
             return;
         }
 
+        el.classList.add('is-calibrating');
         var start = null;
         var step = function (ts) {
             if (start === null) start = ts;
             var raw = Math.min((ts - start) / dur, 1);
-            // Smooth easeOutExpo so numbers accelerate cleanly and settle softly.
-            var eased = raw === 1 ? 1 : 1 - Math.pow(2, -10 * raw);
+            // Weighted golden deceleration: visible steady progression with graceful final digit settle.
+            var eased = raw === 1 ? 1 : 1 - Math.pow(1 - raw, 2.618);
             var current = from + (target - from) * eased;
             var formatted = formatVal(current);
             el.textContent = formatted;
@@ -161,6 +169,12 @@
                 el._animFrame = window.requestAnimationFrame(step);
             } else {
                 el._animFrame = null;
+                el.classList.remove('is-calibrating');
+                el.classList.add('is-settled');
+                el._settleTimer = window.setTimeout(function () {
+                    el.classList.remove('is-settled');
+                    el._settleTimer = null;
+                }, 900);
             }
         };
         el._animFrame = window.requestAnimationFrame(step);

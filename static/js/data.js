@@ -340,8 +340,12 @@
             var el = RM.$(pair[0]);
             if (!el) return;
             unskeleton(el);
-            if (hasCount(pair[1])) RM.animateValue(el, num(pair[1]), 1200);
-            else RM.txt(el, '—');
+            if (hasCount(pair[1])) {
+                el.setAttribute('data-target', String(num(pair[1])));
+                RM.animateValue(el, num(pair[1]), 2618, { from: 0, comma: true });
+            } else {
+                RM.txt(el, '—');
+            }
         });
 
         settle('gh-profile');
@@ -374,7 +378,7 @@
             var segment = RM.el('div', 'led-segment');
             segment.setAttribute('data-width', Math.min(100, Math.max(0, entry.pct)) + '%');
             segment.setAttribute('role', 'presentation');
-            if (!reduced) segment.style.transitionDelay = (index * 90) + 'ms';
+            if (!reduced) segment.style.transitionDelay = (index * 162) + 'ms';
 
             var track = RM.el('div', 'led-track');
             track.appendChild(segment);
@@ -502,7 +506,7 @@
 
         if (typeof RM.animateValue === 'function') {
             var cfg = Object.assign({ from: startVal, comma: true }, opts || {});
-            RM.animateValue(el, target, 1400, cfg);
+            RM.animateValue(el, target, 2618, cfg);
         } else {
             RM.txt(el, String(target));
         }
@@ -527,7 +531,7 @@
             var current = parseInt(String(el.textContent || '0').replace(/,/g, ''), 10) || 0;
             el.dataset.animated = 'true';
             if (typeof RM.animateValue === 'function') {
-                RM.animateValue(el, target, 1300, { from: current === target ? 0 : current, comma: true });
+                RM.animateValue(el, target, 2618, { from: current === target ? 0 : current, comma: true });
             } else {
                 RM.txt(el, count(target));
             }
@@ -625,7 +629,7 @@
         var rankEl = RM.$('#lc-rank');
         if (rankEl) {
             if (hasCount(data.ranking) && typeof RM.animateValue === 'function') {
-                RM.animateValue(rankEl, num(data.ranking), 1400, { from: 0, comma: true });
+                RM.animateValue(rankEl, num(data.ranking), 2618, { from: 0, comma: true });
             } else {
                 RM.txt(rankEl, hasCount(data.ranking) ? count(data.ranking) : '—');
             }
@@ -634,7 +638,7 @@
         var accEl = RM.$('#lc-acceptance');
         if (accEl) {
             if (hasCount(data.acceptance_rate) && typeof RM.animateValue === 'function') {
-                RM.animateValue(accEl, num(data.acceptance_rate), 1300, { from: 0, decimals: 1, suffix: '%', comma: false });
+                RM.animateValue(accEl, num(data.acceptance_rate), 2400, { from: 0, decimals: 1, suffix: '%', comma: false });
             } else {
                 RM.txt(accEl, hasCount(data.acceptance_rate) ? num(data.acceptance_rate).toFixed(1) + '%' : '—');
             }
@@ -643,7 +647,7 @@
         var subsEl = RM.$('#lc-total-subs');
         if (subsEl) {
             if (hasCount(data.total_submissions) && typeof RM.animateValue === 'function') {
-                RM.animateValue(subsEl, num(data.total_submissions), 1400, { from: 0, comma: true });
+                RM.animateValue(subsEl, num(data.total_submissions), 2618, { from: 0, comma: true });
             } else {
                 RM.txt(subsEl, dash(data.total_submissions));
             }
@@ -939,8 +943,25 @@
         return when;
     }
 
+    var heartbeatStarted = Date.now();
+
+    function elapsedAgeLabel(date) {
+        if (!date) return '';
+        var sec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+        if (sec < 60) return sec + 's ago';
+        var min = Math.floor(sec / 60);
+        return min < 60 ? min + 'm ago' : Math.floor(min / 60) + 'h ago';
+    }
+
     function renderActivityStamp() {
         var host = RM.$('#api-timestamp');
+        var heroBeat = RM.$('#hero-heartbeat');
+        if (heroBeat) {
+            var latest = fetched.github && fetched.github.syncedAt ? fetched.github.syncedAt :
+                (fetched.leetcode && fetched.leetcode.syncedAt ? fetched.leetcode.syncedAt : null);
+            var elapsed = latest ? Math.max(0, Math.floor((Date.now() - latest.getTime()) / 1000)) : Math.floor((Date.now() - heartbeatStarted) / 1000);
+            RM.txt(heroBeat, '\u00B7 SYNCED ' + (elapsed < 60 ? elapsed + 'S AGO' : Math.floor(elapsed / 60) + 'M AGO'));
+        }
         if (!host) return;
         var parts = ['github', 'leetcode'].map(function (key) {
             var when = fetched[key];
@@ -948,15 +969,23 @@
             var label = key === 'github' ? 'GitHub' : 'LeetCode';
             return when.state === 'error'
                 ? label + ' offline'
-                : label + (when.state === 'stale' ? ' stale' : '') + ' ' + when.time.toLocaleTimeString();
+                : label + (when.state === 'stale' ? ' stale' : '') + ' ' + elapsedAgeLabel(when.syncedAt || when.time);
         }).filter(Boolean);
 
-        RM.txt(host, parts.length ? 'Live profile data \u2022 ' + parts.join(' \u2022 ') : 'Live profile data');
+        RM.txt(host, parts.length ? 'Living telemetry \u2022 ' + parts.join(' \u2022 ') : 'Living telemetry');
+    }
+
+    function startHeartbeat() {
+        if (RM.reduced()) return;
+        var id = window.setInterval(renderActivityStamp, 5000);
+        if (typeof RM.onTeardown === 'function') {
+            RM.onTeardown(S, function () { window.clearInterval(id); });
+        }
     }
 
     function recordFetch(source, result) {
         var when = result.updatedAt ? stampDate(result.updatedAt) : new Date();
-        fetched[source] = { state: result.state, time: when || new Date() };
+        fetched[source] = { state: result.state, time: when || new Date(), syncedAt: new Date() };
         setUpdated(source, when);
         renderActivityStamp();
     }
@@ -1004,7 +1033,7 @@
 
             if (result.data.profile && hasCount(result.data.profile.public_repos)) {
                 if (homeRepos) updateHomeCounter('#about-gh-repos', result.data.profile.public_repos);
-                if (heroGhPill) RM.animateValue(heroGhPill, num(result.data.profile.public_repos), 1100, { from: 0, comma: true });
+                if (heroGhPill) RM.animateValue(heroGhPill, num(result.data.profile.public_repos), 2618, { from: 0, comma: true });
             }
             if (onActivity) {
                 renderGithubProfile(result.data.profile || {});
@@ -1091,7 +1120,7 @@
 
             if (result.data.statistics && hasCount(result.data.statistics.total)) {
                 if (homeLc) updateHomeCounter('#about-lc-count', result.data.statistics.total);
-                if (heroLcPill) RM.animateValue(heroLcPill, num(result.data.statistics.total), 1100, { from: 0, comma: true });
+                if (heroLcPill) RM.animateValue(heroLcPill, num(result.data.statistics.total), 2618, { from: 0, comma: true });
             }
             if (onActivity) renderLeetcode(result.data);
             if (onDashboard) renderDashboardLeetcode(result.data);
@@ -1127,10 +1156,12 @@
     RM.initData = function (scope) {
         S = scope || 'data';
         tokenCache = null;
+        heartbeatStarted = Date.now();
         fetched = { github: null, leetcode: null };
         dashState = { ghData: null, ghMode: 'languages', lcData: null, lcMode: 'difficulty' };
         if (typeof window.Chart !== 'undefined') applyChartDefaults(window.Chart);
         bindDashboardTabs();
+        startHeartbeat();
         loadGithub();
         loadLeetcode();
     };

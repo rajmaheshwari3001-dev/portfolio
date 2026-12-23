@@ -59,7 +59,7 @@
         axis.axis_label_text_color = '#B4BBC4';
         axis.major_label_text_font = 'JetBrains Mono, monospace';
         axis.major_label_text_font_size = '11px';
-        axis.axis_label_text_font = 'Space Grotesk, sans-serif';
+        axis.axis_label_text_font = 'JetBrains Mono, monospace';
         axis.axis_label_text_font_size = '11px';
         axis.axis_line_color = 'rgba(180, 187, 196, 0.18)';
         axis.major_tick_line_color = 'rgba(180, 187, 196, 0.18)';
@@ -74,7 +74,7 @@
 
     function baseFigure(Bokeh, opts) {
         var fig = Bokeh.Plotting.figure({
-            height: opts.height || 300,
+            height: opts.height || 324,
             sizing_mode: 'stretch_width',
             x_range: opts.x_range,
             y_range: opts.y_range,
@@ -82,12 +82,12 @@
             tools: 'pan,wheel_zoom,box_zoom,reset,save',
             toolbar_location: 'above',
             background_fill_color: '#07090C',
-            border_fill_color: 'rgba(13, 17, 23, 0)',
+            border_fill_color: '#0B0F15',
             outline_line_color: 'rgba(180, 187, 196, 0.12)',
-            min_border_left: 42,
-            min_border_right: 16,
-            min_border_top: 12,
-            min_border_bottom: 36
+            min_border_left: 44,
+            min_border_right: 18,
+            min_border_top: 14,
+            min_border_bottom: 38
         });
 
         styleAxis(fig.xaxis[0]);
@@ -97,6 +97,14 @@
         if (opts.x_grid === false && fig.xgrid[0]) fig.xgrid[0].grid_line_color = null;
         if (opts.y_label && fig.yaxis[0]) fig.yaxis[0].axis_label = opts.y_label;
         if (opts.x_label && fig.xaxis[0]) fig.xaxis[0].axis_label = opts.x_label;
+
+        var CrosshairTool = Bokeh.Models.CrosshairTool || Bokeh.CrosshairTool;
+        if (CrosshairTool) {
+            fig.add_tools(new CrosshairTool({
+                line_color: 'rgba(98, 230, 232, 0.32)',
+                line_width: 1
+            }));
+        }
         return fig;
     }
 
@@ -165,7 +173,7 @@
             });
 
             var fig = baseFigure(Bokeh, {
-                height: 300,
+                height: 324,
                 x_range: labels,
                 y_range: [0, Math.ceil(maxVal * 1.22)],
                 x_grid: false,
@@ -177,10 +185,11 @@
                 top: { field: 'top' },
                 width: 0.56,
                 fill_color: { field: 'color' },
-                fill_alpha: 0.85,
+                fill_alpha: 0.84,
                 line_color: { field: 'color' },
                 line_width: 2,
                 hover_fill_alpha: 1,
+                hover_line_color: '#F4F5F7',
                 source: source
             });
 
@@ -242,7 +251,7 @@
             });
 
             var fig = baseFigure(Bokeh, {
-                height: 300,
+                height: 324,
                 x_axis_type: 'datetime',
                 y_range: [0, maxY + 1],
                 y_label: 'Public Events'
@@ -272,6 +281,8 @@
                 fill_color: '#D6AE68',
                 line_color: '#07090C',
                 line_width: 2,
+                hover_fill_color: '#FFF0C2',
+                hover_line_color: '#62E6E8',
                 source: source
             });
 
@@ -329,7 +340,7 @@
             });
 
             var fig = baseFigure(Bokeh, {
-                height: 300,
+                height: 324,
                 x_range: labels,
                 y_range: [0, Math.ceil(maxVal * 1.2)],
                 x_grid: false,
@@ -349,6 +360,7 @@
                 line_color: { field: 'color' },
                 line_width: 2,
                 hover_fill_alpha: 1,
+                hover_line_color: '#F4F5F7',
                 source: source
             });
 
