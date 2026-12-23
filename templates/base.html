@@ -159,9 +159,6 @@
     <nav id="mobile-nav" aria-label="Brand and social profiles">
         <a href="{{ url_for('index') }}" class="logo" aria-label="Home">RM<span>.</span></a>
         <div class="mobile-top-socials">
-            <button type="button" class="mobile-icon-btn" id="cmdk-mobile-trigger" aria-label="Open quick search">
-                <i aria-hidden="true" class="ph ph-magnifying-glass"></i>
-            </button>
             <a href="{{ config.github_url }}" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i aria-hidden="true" class="ph ph-github-logo"></i></a>
             <a href="{{ config.linkedin_url }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i aria-hidden="true" class="ph ph-linkedin-logo"></i></a>
         </div>
@@ -210,11 +207,6 @@
                 <li><a href="{{ url_for('resume') }}" class="nav-link {% if request.endpoint == 'resume' %}active{% endif %}"><i aria-hidden="true" class="ph ph-file-pdf"></i> RESUME</a></li>
                 <li><a href="{{ url_for('contact') }}" class="nav-link {% if request.endpoint == 'contact' %}active{% endif %}"><i aria-hidden="true" class="ph ph-envelope"></i> CONTACT</a></li>
             </ul>
-            <button type="button" class="cmdk-hint-bar" id="cmdk-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="cmdk-overlay">
-                <i aria-hidden="true" class="ph ph-magnifying-glass"></i>
-                <span>Search</span>
-                <span class="kbd" aria-hidden="true">Ctrl K</span>
-            </button>
         </div>
     </nav>
 
