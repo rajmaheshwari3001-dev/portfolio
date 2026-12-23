@@ -270,6 +270,7 @@
         ['whoami', 'who is writing this'],
         ['skills', 'core toolkit'],
         ['projects', 'the work'],
+        ['dashboard', 'live analytics charts'],
         ['journey', 'how it happened'],
         ['activity', 'live GitHub + LeetCode signal'],
         ['contact', 'start a conversation'],
@@ -284,7 +285,7 @@
        route are addressed by path, not by hash. */
     var DESTINATIONS = {
         home: '/', hero: '/#hero', about: '/#about',
-        projects: '/projects', work: '/projects', machine: '/projects#machine',
+        projects: '/projects', work: '/projects', repos: '/projects', machine: '/projects#machine',
         skills: '/skills', toolkit: '/skills',
         activity: '/activity', signal: '/activity',
         dashboard: '/dashboard', stats: '/dashboard',
@@ -449,6 +450,16 @@
            people expect from a terminal. */
         RM.on(scope, body, 'click', function () {
             if (finePointer()) input.focus();
+        });
+
+        /* Quick-command chips let visitors explore the terminal with one click. */
+        RM.$$('[data-term-cmd]').forEach(function (btn) {
+            RM.on(scope, btn, 'click', function () {
+                var cmd = btn.getAttribute('data-term-cmd');
+                if (!cmd) return;
+                input.value = '';
+                run(cmd);
+            });
         });
 
         if (RM.reduced()) body.classList.add('no-anim');
@@ -741,6 +752,8 @@
         });
 
         if (trigger) RM.on(SHELL, trigger, 'click', openPalette);
+        var mobileTrigger = RM.$('#cmdk-mobile-trigger');
+        if (mobileTrigger) RM.on(SHELL, mobileTrigger, 'click', openPalette);
 
         RM.on(SHELL, document, 'keydown', function (event) {
             if ((event.metaKey || event.ctrlKey) && (event.key === 'k' || event.key === 'K')) {
@@ -768,6 +781,198 @@
     }
 
     /* ----------------------------------------------------------------------
+       Scroll progress hairline at top of viewport
+       ---------------------------------------------------------------------- */
+    var progressBound = false;
+    function initScrollProgress() {
+        if (progressBound) return;
+        var bar = RM.$('#scroll-progress');
+        if (!bar) return;
+        progressBound = true;
+
+        var ticking = false;
+        function update() {
+            ticking = false;
+            var doc = document.documentElement;
+            var scrollable = doc.scrollHeight - window.innerHeight;
+            var pct = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+            bar.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+        }
+
+        RM.on(SHELL, window, 'scroll', function () {
+            if (!ticking) {
+                ticking = true;
+                window.requestAnimationFrame(update);
+            }
+        }, { passive: true });
+        RM.on(SHELL, window, 'resize', update, { passive: true });
+        update();
+    }
+
+    /* ----------------------------------------------------------------------
+       Project category filter (/projects)
+       ---------------------------------------------------------------------- */
+    function initProjectFilter(scope) {
+        var bar = RM.$('.project-filters');
+        if (!bar) return;
+        var buttons = RM.$$('.filter-chip', bar);
+        var cards = RM.$$('.project-chapter[data-category]');
+        if (!buttons.length || !cards.length) return;
+
+        buttons.forEach(function (btn) {
+            RM.on(scope, btn, 'click', function () {
+                var filter = btn.getAttribute('data-filter') || 'all';
+                buttons.forEach(function (b) {
+                    var active = b === btn;
+                    b.classList.toggle('is-active', active);
+                    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+                cards.forEach(function (card) {
+                    var cats = (card.getAttribute('data-category') || '').split(/\s+/);
+                    var show = filter === 'all' || cats.indexOf(filter) !== -1;
+                    card.hidden = !show;
+                    if (show) card.classList.add('is-visible');
+                });
+                if (RM.lenis && typeof RM.lenis.resize === 'function') RM.lenis.resize();
+            });
+        });
+    }
+
+    /* ----------------------------------------------------------------------
+       Copy-to-clipboard & Copilot trigger buttons
+       ---------------------------------------------------------------------- */
+    function initActionTriggers(scope) {
+        RM.$$('[data-copy]').forEach(function (btn) {
+            RM.on(scope, btn, 'click', function () {
+                var val = btn.getAttribute('data-copy');
+                if (!val) return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(val).then(function () {
+                        RM.toast('Copied ' + val + ' to clipboard', 'success');
+                    }).catch(function () {
+                        RM.toast('Email: ' + val, 'info');
+                    });
+                } else {
+                    RM.toast('Email: ' + val, 'info');
+                }
+            });
+        });
+
+        RM.$$('[data-open-copilot]').forEach(function (btn) {
+            RM.on(scope, btn, 'click', function () {
+                var orb = RM.$('#copilot-orb');
+                if (orb) orb.click();
+            });
+        });
+    }
+
+    /* ----------------------------------------------------------------------
+       Contact form (/contact) — client + server validation
+       ---------------------------------------------------------------------- */
+    function initContactForm(scope) {
+        var form = RM.$('#contact-form');
+        if (!form) return;
+
+        var statusBox = RM.$('#contact-form-status', form);
+        var submitBtn = RM.$('button[type="submit"]', form);
+        var mailtoWrap = RM.$('#contact-mailto-fallback', form);
+
+        function setFieldError(name, msg) {
+            var input = RM.$('[name="' + name + '"]', form);
+            var err = RM.$('[data-error-for="' + name + '"]', form);
+            if (input) input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+            if (err) RM.txt(err, msg || '');
+        }
+
+        RM.on(scope, form, 'submit', function (event) {
+            event.preventDefault();
+            ['name', 'email', 'message'].forEach(function (f) { setFieldError(f, ''); });
+            if (statusBox) { statusBox.hidden = true; RM.txt(statusBox, ''); }
+            if (mailtoWrap) mailtoWrap.hidden = true;
+
+            var payload = {
+                name: (RM.$('[name="name"]', form) || {}).value || '',
+                email: (RM.$('[name="email"]', form) || {}).value || '',
+                subject: (RM.$('[name="subject"]', form) || {}).value || '',
+                message: (RM.$('[name="message"]', form) || {}).value || '',
+                website: (RM.$('[name="website"]', form) || {}).value || ''
+            };
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.dataset.origText = submitBtn.textContent;
+                submitBtn.textContent = 'SENDING...';
+            }
+
+            fetch('/api/contact', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(function (res) { return res.json().then(function (d) { return { ok: res.ok, data: d }; }); })
+            .then(function (res) {
+                var data = res.data || {};
+                if (!res.ok || data.success === false) {
+                    if (data.fields) {
+                        Object.keys(data.fields).forEach(function (k) { setFieldError(k, data.fields[k]); });
+                    }
+                    if (statusBox) {
+                        statusBox.hidden = false;
+                        statusBox.dataset.state = 'error';
+                        RM.txt(statusBox, data.error || data.message || 'Please check the fields and try again.');
+                    }
+                    return;
+                }
+                form.reset();
+                if (statusBox) {
+                    statusBox.hidden = false;
+                    statusBox.dataset.state = 'success';
+                    RM.txt(statusBox, data.message || 'Message validated!');
+                }
+                if (mailtoWrap && data.mailto) {
+                    var link = RM.$('a', mailtoWrap);
+                    if (link) link.href = data.mailto;
+                    mailtoWrap.hidden = false;
+                }
+                RM.toast('Message prepared — ready to send!', 'success');
+            })
+            .catch(function () {
+                if (statusBox) {
+                    statusBox.hidden = false;
+                    statusBox.dataset.state = 'error';
+                    RM.txt(statusBox, 'Network error. Please use the direct email button below.');
+                }
+            })
+            .finally(function () {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = submitBtn.dataset.origText || 'SEND MESSAGE';
+                }
+            });
+        });
+    }
+
+    /* ----------------------------------------------------------------------
+       Resume actions (/resume)
+       ---------------------------------------------------------------------- */
+    function initResumeActions(scope) {
+        var printBtn = RM.$('#resume-print-btn');
+        var frame = RM.$('#cv-iframe');
+        if (!printBtn || !frame) return;
+
+        RM.on(scope, printBtn, 'click', function () {
+            try {
+                if (frame.contentWindow && typeof frame.contentWindow.print === 'function') {
+                    frame.contentWindow.focus();
+                    frame.contentWindow.print();
+                    return;
+                }
+            } catch (e) {}
+            window.open('/cv_raw', '_blank', 'noopener,noreferrer');
+        });
+    }
+
+    /* ----------------------------------------------------------------------
        Entry point
        ---------------------------------------------------------------------- */
     RM.initFeatures = function (scope) {
@@ -777,6 +982,11 @@
         initTilt(scope);
         initSchematic(scope);
         initTerminal(scope);
+        initProjectFilter(scope);
+        initActionTriggers(scope);
+        initContactForm(scope);
+        initResumeActions(scope);
         initPalette();
+        initScrollProgress();
     };
 })();

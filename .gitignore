@@ -4,4 +4,7 @@ __pycache__/
 .env
 .DS_Store
 node_modules/
-portfolio-next/node_modules/
+**/node_modules/
+.next/
+**/.next/
+.pytest_cache/

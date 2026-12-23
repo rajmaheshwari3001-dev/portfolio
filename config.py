@@ -1,4 +1,5 @@
 import os
+import hashlib
 from dotenv import load_dotenv
 
 # Load environment variables from .env BEFORE reading any of them.
@@ -62,9 +63,42 @@ CHAT_RATE_LIMIT_REQUESTS = int(os.environ.get("CHAT_RATE_LIMIT_REQUESTS", "12"))
 CHAT_RATE_LIMIT_WINDOW = int(os.environ.get("CHAT_RATE_LIMIT_WINDOW", "60"))  # seconds
 CHAT_MAX_MESSAGES = int(os.environ.get("CHAT_MAX_MESSAGES", "24"))
 CHAT_MAX_MESSAGE_CHARS = int(os.environ.get("CHAT_MAX_MESSAGE_CHARS", "2000"))
-CHAT_TIMEOUT_SECONDS = float(os.environ.get("CHAT_TIMEOUT_SECONDS", "20"))
+CHAT_TIMEOUT_SECONDS = float(os.environ.get("CHAT_TIMEOUT_SECONDS", "10"))
+
+# Cache upstream GitHub / LeetCode responses for 30 minutes (1800s) by default.
+CACHE_TTL_SECONDS = int(os.environ.get("CACHE_TTL_SECONDS", "1800"))
+
+# Optional shared Upstash Redis REST store for cross-instance rate limiting & caching
+# on serverless hosts (falls back cleanly to process-local memory when unset).
+UPSTASH_REDIS_REST_URL = os.environ.get("UPSTASH_REDIS_REST_URL", "").rstrip("/") or None
+UPSTASH_REDIS_REST_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN") or None
+
+# Never enable Werkzeug debug console by default; opt in via FLASK_DEBUG=true locally.
+FLASK_DEBUG = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
 
 # Shown in the footer and in developer diagnostics so it is always obvious
 # which build someone is looking at.
-BUILD_VERSION = os.environ.get("BUILD_VERSION", "3.3")
-BUILD_DATE = os.environ.get("BUILD_DATE", "2026.09")
+BUILD_VERSION = os.environ.get("BUILD_VERSION", "3.4")
+BUILD_DATE = os.environ.get("BUILD_DATE", "2026.12")
+
+
+def _compute_asset_version():
+    """Derive an automatic cache-busting token from deploy SHA or static asset mtimes."""
+    sha = os.environ.get("VERCEL_GIT_COMMIT_SHA", "").strip()
+    if sha:
+        return sha[:8]
+    base = os.path.dirname(os.path.abspath(__file__))
+    digest = hashlib.sha256()
+    for folder in ("static/css", "static/js", "static/cv"):
+        root = os.path.join(base, folder)
+        if not os.path.isdir(root):
+            continue
+        for name in sorted(os.listdir(root)):
+            path = os.path.join(root, name)
+            if os.path.isfile(path):
+                stat = os.stat(path)
+                digest.update(f"{name}:{int(stat.st_mtime)}:{stat.st_size};".encode())
+    return digest.hexdigest()[:8]
+
+
+ASSET_VERSION = os.environ.get("ASSET_VERSION") or _compute_asset_version()

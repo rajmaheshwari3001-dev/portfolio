@@ -97,8 +97,13 @@
         var enabled = document.documentElement.dataset.video === 'on';
         if (!enabled) {
             video.removeAttribute('autoplay');
+            video.removeAttribute('src');
             if (!video.paused) video.pause();
             return;
+        }
+        if (!video.getAttribute('src') && video.dataset.src) {
+            video.src = video.dataset.src;
+            video.play().catch(function () {});
         }
         RM.on(scope, document, 'visibilitychange', function () {
             if (document.hidden) video.pause();

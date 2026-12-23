@@ -4,6 +4,13 @@ import logging
 
 log = logging.getLogger(__name__)
 
+_SESSION = requests.Session()
+_SESSION.headers.update({
+    "Content-Type": "application/json",
+    "Referer": "https://leetcode.com",
+    "User-Agent": "Mozilla/5.0 (compatible; PortfolioTelemetry/3.4)",
+})
+
 def get_leetcode_profile(username):
     if not username:
         return None
@@ -41,11 +48,10 @@ def get_leetcode_profile(username):
     variables = {"username": username}
     
     try:
-        response = requests.post(
+        response = _SESSION.post(
             "https://leetcode.com/graphql",
             json={"query": query, "variables": variables},
-            headers={"Content-Type": "application/json", "Referer": "https://leetcode.com"},
-            timeout=10
+            timeout=8
         )
         
         if response.status_code == 200:

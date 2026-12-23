@@ -3,66 +3,125 @@
 {% block meta_description %}Raj Maheshwari is an AI/ML Engineering student building intelligent software systems, data pipelines, and scalable Python backends.{% endblock %}
 {% block content %}
 <!-- Chapter 1: Hero (Dark Tech) -->
-        <section id="hero" class="chapter theme-dark full-height align-center px-lg relative">
-            <!-- Cinematic Background Video -->
-            <video id="hero-bg-video" class="hero-video" src="{{ url_for('static', filename='video/hero_sequence.mp4') }}" autoplay loop muted playsinline></video>
-            <div class="hero-video-overlay"></div>
-            
-            <div class="content-wrapper scroll-fade-up">
-                <p class="massive-text gradient-gold hero-prelude">I BUILD</p>
-                <h1 class="massive-text gradient-gold" id="hero-typewriter">INTELLIGENT<br>SYSTEMS</h1>
+<section id="hero" class="chapter theme-dark full-height align-center px-lg relative">
+    <div class="hero-light" aria-hidden="true"></div>
+    <!-- Lazy-loaded via hero.js only when data-video="on" -->
+    <video id="hero-bg-video" class="hero-video" data-src="{{ url_for('static', filename='video/hero_sequence.mp4') }}" preload="none" loop muted playsinline></video>
+    <div class="hero-video-overlay"></div>
 
-                <div class="hero-bottom mt-12">
-                    <div class="hero-meta">
-                        <span class="hero-name">RAJ MAHESHWARI</span>
-                        <p class="accent">AI / ML DEVELOPER</p>
-                    </div>
-                    <p class="lead-text mt-4 max-w-sm">
-                        B.Tech AI/ML student exploring machine learning, data, software development, and intelligent applications.
-                    </p>
-                </div>
-            </div>
-            <div class="hero-scroll-indicator">
-                SCROLL <span class="arrow">↓</span>
-            </div>
-        </section>
-        
-        <!-- Chapter 2: About (Professional, Detail-Rich) -->
-        <section id="about" class="chapter theme-light px-lg py-20">
-            <div class="split-layout">
-                <div class="split-left scroll-fade-right">
-                    <h2 class="section-title mb-8">ABOUT</h2>
-                    <h2 class="massive-text gradient-amber scroll-blur-in about-name-display">RAJ<br>MAHESHWARI.</h2>
-                </div>
-                <div class="split-right scroll-fade-left pt-6">
-                    <p class="editorial-text mb-6">
-                        AI/ML Engineering student at GLA University, Mathura. I build intelligent software systems — from data pipelines and ML models to full-stack web applications.
-                    </p>
-                    <p class="editorial-text-small text-muted mb-8">
-                        My work sits at the intersection of machine learning, backend engineering, and data analysis. I don't just train models — I build the architecture that serves them. Currently focused on deep learning, NLP, and scalable Python backends.
-                    </p>
-                    
-                    <!-- Quick Stats Bento -->
-                    <div class="about-bento scroll-fade-up">
-                        <div class="about-bento-item hover-glow glow-amber">
-                            <span class="about-bento-num animated-counter" id="about-lc-count" data-target="148">0</span>
-                            <span class="about-bento-label">LEETCODE<br>PROBLEMS</span>
-                        </div>
-                        <div class="about-bento-item hover-glow glow-amber">
-                            <span class="about-bento-num animated-counter" data-target="9">0</span>
-                            <span class="about-bento-label">GITHUB<br>REPOSITORIES</span>
-                        </div>
-                        <div class="about-bento-item hover-glow glow-amber">
-                            <span class="about-bento-num"><span class="animated-counter" data-target="5">0</span>+</span>
-                            <span class="about-bento-label">LANGUAGES<br>PROFICIENT</span>
-                        </div>
-                        <div class="about-bento-item hover-glow glow-amber">
-                            <span class="about-bento-num about-bento-cert">AZ-900</span>
-                            <span class="about-bento-label">MICROSOFT<br>CERTIFIED</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
+    <div class="content-wrapper scroll-fade-up">
+        <p class="massive-text gradient-gold hero-prelude">I BUILD</p>
+        <h1 class="massive-text gradient-gold" id="hero-typewriter">INTELLIGENT<br>SYSTEMS</h1>
 
-        {% endblock %}
+        <ul class="hero-capabilities" aria-label="Core focus areas">
+            <li class="tag">Machine Learning</li>
+            <li class="tag">Python &amp; Flask</li>
+            <li class="tag">Data Pipelines</li>
+            <li class="tag">Full-Stack AI</li>
+        </ul>
+
+        <div class="hero-actions">
+            <a href="{{ url_for('projects') }}" class="cyber-btn primary">
+                EXPLORE WORK <span aria-hidden="true">→</span>
+            </a>
+            <a href="{{ url_for('resume') }}" class="cyber-btn">
+                <i aria-hidden="true" class="ph ph-file-pdf"></i> VIEW RESUME
+            </a>
+            <button type="button" class="cyber-btn" data-open-copilot>
+                <i aria-hidden="true" class="ph ph-brain"></i> ASK COPILOT
+            </button>
+        </div>
+
+        <div class="hero-bottom mt-12">
+            <div class="hero-meta">
+                <span class="hero-name">RAJ MAHESHWARI</span>
+                <p class="accent">AI / ML DEVELOPER</p>
+            </div>
+            <p class="lead-text mt-4 max-w-sm">
+                B.Tech AI/ML student exploring machine learning, data, software development, and intelligent applications.
+            </p>
+        </div>
+    </div>
+    <a href="#about" class="hero-scroll-indicator" aria-label="Scroll to About section">
+        SCROLL <span class="arrow" aria-hidden="true">↓</span>
+    </a>
+</section>
+
+<!-- Chapter 2: About (Professional, Detail-Rich) -->
+<section id="about" class="chapter theme-light px-lg py-20">
+    <div class="content-wrapper">
+        <div class="split-layout">
+            <div class="split-left scroll-fade-right">
+                <h2 class="section-title mb-8">ABOUT</h2>
+                <h2 class="massive-text gradient-amber scroll-blur-in about-name-display">RAJ<br>MAHESHWARI.</h2>
+            </div>
+            <div class="split-right scroll-fade-left pt-6">
+                <p class="editorial-text mb-6">
+                    AI/ML Engineering student at GLA University, Mathura. I build intelligent software systems — from data pipelines and ML models to full-stack web applications.
+                </p>
+                <p class="editorial-text-small text-muted mb-8">
+                    My work sits at the intersection of machine learning, backend engineering, and data analysis. I don't just train models — I build the architecture that serves them. Currently focused on deep learning, NLP, and scalable Python backends.
+                </p>
+
+                <!-- Quick Stats Bento (hydrated live from GitHub/LeetCode APIs) -->
+                <div class="about-bento scroll-fade-up">
+                    <div class="about-bento-item hover-glow glow-amber">
+                        <span class="about-bento-num animated-counter" id="about-lc-count" data-target="192">192</span>
+                        <span class="about-bento-label">LEETCODE<br>PROBLEMS</span>
+                    </div>
+                    <div class="about-bento-item hover-glow glow-amber">
+                        <span class="about-bento-num animated-counter" id="about-gh-repos" data-target="10">10</span>
+                        <span class="about-bento-label">GITHUB<br>REPOSITORIES</span>
+                    </div>
+                    <div class="about-bento-item hover-glow glow-amber">
+                        <span class="about-bento-num"><span class="animated-counter" data-target="5">5</span>+</span>
+                        <span class="about-bento-label">LANGUAGES<br>PROFICIENT</span>
+                    </div>
+                    <div class="about-bento-item hover-glow glow-amber">
+                        <span class="about-bento-num about-bento-cert">AZ-900</span>
+                        <span class="about-bento-label">MICROSOFT<br>CERTIFIED</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Chapter 3: Quick Navigation / System Overview -->
+<section id="explore" class="chapter theme-dark px-lg py-20">
+    <div class="content-wrapper">
+        <p class="eyebrow scroll-fade-up">NAVIGATION / ARCHITECTURE</p>
+        <h2 class="massive-text-small scroll-fade-up mt-4">EXPLORE THE SYSTEM.</h2>
+
+        <div class="home-explore-grid">
+            <a href="{{ url_for('projects') }}" class="explore-card scroll-fade-up">
+                <span class="explore-card-icon"><i aria-hidden="true" class="ph ph-briefcase"></i></span>
+                <h3>Featured Work &amp; Terminal</h3>
+                <p>Case studies for TrustLayer AI, Excel Data Cleaning Tool, Web Scraper, and an interactive UNIX terminal.</p>
+                <span class="explore-card-cta">OPEN /WORK <span aria-hidden="true">→</span></span>
+            </a>
+
+            <a href="{{ url_for('skills') }}" class="explore-card scroll-fade-up delay-1">
+                <span class="explore-card-icon"><i aria-hidden="true" class="ph ph-lightning"></i></span>
+                <h3>Technical Toolkit</h3>
+                <p>Interactive skill dependency graph spanning Python, Scikit-Learn, SQL, Flask, C++, and Cloud.</p>
+                <span class="explore-card-cta">OPEN /SKILLS <span aria-hidden="true">→</span></span>
+            </a>
+
+            <a href="{{ url_for('activity') }}" class="explore-card scroll-fade-up delay-2">
+                <span class="explore-card-icon"><i aria-hidden="true" class="ph ph-activity"></i></span>
+                <h3>Live Coding Telemetry</h3>
+                <p>Real-time GitHub commits, repositories, and LeetCode problem-solving stats fetched from live APIs.</p>
+                <span class="explore-card-cta">OPEN /ACTIVITY <span aria-hidden="true">→</span></span>
+            </a>
+
+            <a href="{{ url_for('contact') }}" class="explore-card scroll-fade-up delay-3">
+                <span class="explore-card-icon"><i aria-hidden="true" class="ph ph-envelope"></i></span>
+                <h3>Start a Conversation</h3>
+                <p>Open to AI/ML internships, freelance collaborations, and full-stack backend engineering roles.</p>
+                <span class="explore-card-cta">OPEN /CONTACT <span aria-hidden="true">→</span></span>
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

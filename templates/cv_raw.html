@@ -8,21 +8,20 @@
     <meta name="description" content="Interactive digital CV of Raj Maheshwari.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='cv/style.css') }}">
-    <script src="https://unpkg.com/feather-icons"></script>
+    <script defer src="https://unpkg.com/feather-icons@4.29.2/dist/feather.min.js"></script>
+    <script defer src="{{ url_for('static', filename='cv/script.js') }}"></script>
 </head>
 
 <body class="light-theme">
 
     <nav class="cv-controls" style="position: fixed; bottom: 20px; left: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 9999;">
-        <div class="theme-toggle" id="theme-toggle" title="Toggle Theme">
+        <button type="button" class="theme-toggle" id="theme-toggle" title="Toggle Theme" aria-label="Toggle CV theme">
             <i aria-hidden="true" data-feather="sun" class="icon-sun"></i>
             <i aria-hidden="true" data-feather="moon" class="icon-moon"></i>
-        </div>
-        <button class="theme-toggle" onclick="window.print()" title="Print to PDF" style="border: 1px solid var(--card-border); color: inherit;">
+        </button>
+        <button type="button" class="theme-toggle" id="cv-print-btn" title="Print to PDF" aria-label="Print CV to PDF" style="border: 1px solid var(--card-border); color: inherit;">
             <i aria-hidden="true" data-feather="printer"></i>
         </button>
     </nav>
@@ -31,20 +30,14 @@
         <!-- Header Section -->
         <header class="fade-in">
             <h1 class="name">Raj <span class="highlight">Maheshwari</span></h1>
-            <p class="role" style="font-size: 1.2rem; margin-bottom: 5px;">B.Tech Artificial Intelligence & Machine
-                Learning Student</p>
+            <p class="role" style="font-size: 1.2rem; margin-bottom: 5px;">B.Tech Artificial Intelligence &amp; Machine Learning Student</p>
             <p class="location">Mathura, Uttar Pradesh, India</p>
 
             <div class="contact-links">
-                <a href="tel:+919760497925" class="contact-item"><i aria-hidden="true" data-feather="phone"></i> +91 9760497925</a>
-                <a href="mailto:rajmaheshwari3001@gmail.com" class="contact-item"><i aria-hidden="true" data-feather="mail"></i>
-                    rajmaheshwari3001@gmail.com</a>
-                <a href="https://portfolio-personal-c40e.vercel.app/" target="_blank" class="contact-item"><i
-                        data-feather="globe"></i> portfolio-personal-c40e.vercel.app</a>
-                <a href="https://github.com/rajmaheshwari3001-dev" target="_blank" class="contact-item"><i
-                        data-feather="github"></i> rajmaheshwari3001-dev</a>
-                <a href="https://www.linkedin.com/in/raj-maheshwari-6293683a4/" target="_blank" class="contact-item"><i
-                        data-feather="linkedin"></i> raj-maheshwari</a>
+                <a href="mailto:{{ config.email }}" class="contact-item"><i aria-hidden="true" data-feather="mail"></i> {{ config.email }}</a>
+                <a href="{{ site_url }}" target="_blank" rel="noopener noreferrer" class="contact-item"><i aria-hidden="true" data-feather="globe"></i> Portfolio</a>
+                <a href="{{ config.github_url }}" target="_blank" rel="noopener noreferrer" class="contact-item"><i aria-hidden="true" data-feather="github"></i> {{ config.github_username }}</a>
+                <a href="{{ config.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="contact-item"><i aria-hidden="true" data-feather="linkedin"></i> raj-maheshwari</a>
             </div>
         </header>
 
@@ -57,14 +50,14 @@
                 <div class="card-header">
                     <div>
                         <h3>Trustlayer</h3>
-                        <a href="https://github.com/rajmaheshwari3001-dev/Trustlayer" class="project-link" target="_blank"><i aria-hidden="true" data-feather="github"></i> Repository</a>
+                        <a href="https://github.com/rajmaheshwari3001-dev/Trustlayer" class="project-link" target="_blank" rel="noopener noreferrer"><i aria-hidden="true" data-feather="github"></i> Repository</a>
                     </div>
                     <div class="meta-info">
-                        <span class="tech-stack highlight">CSS, AI Integration</span>
+                        <span class="tech-stack highlight">Python, JS, AI Validation</span>
                     </div>
                 </div>
                 <ul class="achievements">
-                    <li>Developed an AI-powered freelance trust & validation system for Hacknovate 7.0.</li>
+                    <li>Developed an AI-powered freelance trust &amp; validation system for Hacknovate 7.0.</li>
                     <li>Engineered an automated pipeline to validate work quality and release payments securely.</li>
                 </ul>
             </article>
@@ -73,7 +66,7 @@
                 <div class="card-header">
                     <div>
                         <h3>AI-Assisted Resume Portfolio Generator</h3>
-                        <a href="https://github.com/rajmaheshwari3001-dev/resume-portfolio-generator" class="project-link" target="_blank"><i aria-hidden="true" data-feather="github"></i> Repository</a>
+                        <a href="https://github.com/rajmaheshwari3001-dev/resume-portfolio-generator" class="project-link" target="_blank" rel="noopener noreferrer"><i aria-hidden="true" data-feather="github"></i> Repository</a>
                     </div>
                     <div class="meta-info">
                         <span class="tech-stack highlight">Python, Google Gemini API, HTML, CSS, JS</span>
@@ -89,30 +82,30 @@
                 <div class="card-header">
                     <div>
                         <h3>Personal Portfolio App</h3>
-                        <a href="https://github.com/rajmaheshwari3001-dev/portfolio" class="project-link" target="_blank"><i aria-hidden="true" data-feather="github"></i> Repository</a>
+                        <a href="https://github.com/rajmaheshwari3001-dev/portfolio" class="project-link" target="_blank" rel="noopener noreferrer"><i aria-hidden="true" data-feather="github"></i> Repository</a>
                     </div>
                     <div class="meta-info">
-                        <span class="tech-stack highlight">Python, Flask, JavaScript</span>
+                        <span class="tech-stack highlight">Python, Flask, Three.js, JavaScript</span>
                     </div>
                 </div>
                 <ul class="achievements">
-                    <li>Built a dynamic portfolio with a Flask backend to serve interactive data and showcase intelligent software projects.</li>
-                    <li>Implemented a responsive JavaScript frontend to interact seamlessly with backend APIs.</li>
+                    <li>Built a dynamic portfolio with a Flask backend serving live GitHub/LeetCode telemetry and an AI Portfolio Copilot.</li>
+                    <li>Implemented a modular JavaScript frontend with WebGL particles, command palette, and Chart.js visualizations.</li>
                 </ul>
             </article>
 
             <article class="card">
                 <div class="card-header">
                     <div>
-                        <h3>Data Pipeline & Web Scraper</h3>
-                        <a href="https://github.com/rajmaheshwari3001-dev/-web-scraper" class="project-link" target="_blank"><i aria-hidden="true" data-feather="github"></i> Repository</a>
+                        <h3>Data Pipeline &amp; Web Scraper</h3>
+                        <a href="https://github.com/rajmaheshwari3001-dev/-web-scraper" class="project-link" target="_blank" rel="noopener noreferrer"><i aria-hidden="true" data-feather="github"></i> Repository</a>
                     </div>
                     <div class="meta-info">
                         <span class="tech-stack highlight">Python, BeautifulSoup, Pandas, MySQL</span>
                     </div>
                 </div>
                 <ul class="achievements">
-                    <li>Engineered a robust web scraping tool using Python and BeautifulSoup to extract structured data from web sources.</li>
+                    <li>Engineered a web scraping tool using Python and BeautifulSoup to extract structured data from web sources.</li>
                     <li>Integrated Pandas for data cleaning and MySQL for persistent storage and database normalization.</li>
                 </ul>
             </article>
@@ -126,7 +119,7 @@
             <div class="skills-grid card">
                 <div class="skill-category">
                     <span class="skill-name">Strongest Areas</span>
-                    <span class="skill-items">Python, Data Structures & Algorithms, OOP, SQL, Problem Solving</span>
+                    <span class="skill-items">Python, Data Structures &amp; Algorithms, OOP, SQL, Problem Solving</span>
                 </div>
                 <div class="skill-category">
                     <span class="skill-name">Programming Languages</span>
@@ -134,19 +127,19 @@
                 </div>
                 <div class="skill-category">
                     <span class="skill-name">Libraries/Frameworks</span>
-                    <span class="skill-items">Pandas, NumPy, Matplotlib, Flask, TensorFlow, MediaPipe</span>
+                    <span class="skill-items">Pandas, NumPy, Scikit-Learn, Matplotlib, Flask, TensorFlow</span>
                 </div>
                 <div class="skill-category">
                     <span class="skill-name">Web Technologies</span>
-                    <span class="skill-items">HTML, CSS, JavaScript</span>
+                    <span class="skill-items">HTML, CSS, JavaScript, REST APIs</span>
                 </div>
                 <div class="skill-category">
                     <span class="skill-name">Cloud / Platforms</span>
-                    <span class="skill-items">Microsoft Azure, Google AI / Gemini API</span>
+                    <span class="skill-items">Microsoft Azure (AZ-900), Google AI / Gemini API</span>
                 </div>
                 <div class="skill-category">
                     <span class="skill-name">Machine Learning</span>
-                    <span class="skill-items">ML fundamentals, RNN, LSTM, TensorFlow</span>
+                    <span class="skill-items">ML Fundamentals, NLP, RNN, LSTM, TensorFlow</span>
                 </div>
             </div>
         </section>
@@ -160,16 +153,16 @@
                 <div class="card-header">
                     <div>
                         <h3>GLA University</h3>
-                        <p class="role">B.Tech — Artificial Intelligence & Machine Learning</p>
+                        <p class="role">B.Tech — Artificial Intelligence &amp; Machine Learning</p>
                     </div>
                     <div class="meta-info">
                         <span class="location">Mathura, India</span>
-                        <span class="date">2025 - 2029</span>
+                        <span class="date">2024 - 2028</span>
                     </div>
                 </div>
                 <ul class="achievements" style="margin-top: 10px;">
-                    <li>Currently in 3rd Semester.</li>
-                    <li>Coursework: DSA, Python, Java, C++, DBMS, SQL, ML, Web Dev, Cloud.</li>
+                    <li>Specialization in Artificial Intelligence &amp; Machine Learning.</li>
+                    <li>Coursework: DSA, Python, Java, C++, DBMS, SQL, Machine Learning, Web Dev, Cloud.</li>
                 </ul>
             </article>
 
@@ -177,7 +170,7 @@
                 <div class="card-header">
                     <div>
                         <h3>Class XII — CBSE</h3>
-                        <p class="role">PCM / Computer-related studies</p>
+                        <p class="role">PCM / Computer Science</p>
                         <p class="cgpa">85%</p>
                     </div>
                 </div>
@@ -195,7 +188,7 @@
 
         <!-- Academic Achievements & Certifications -->
         <section class="section fade-in" id="achievements">
-            <h2 class="section-title">Achie<span class="highlight">v</span>ements & Certifications</h2>
+            <h2 class="section-title">Achie<span class="highlight">v</span>ements &amp; Certifications</h2>
             <div class="divider"></div>
 
             <div class="skills-grid card">
@@ -205,16 +198,16 @@
                 </div>
                 <div class="skill-category">
                     <span class="skill-name">Microsoft Azure</span>
-                    <span class="skill-items">Fundamentals (AZ-900) - In Progress</span>
+                    <span class="skill-items">Azure Fundamentals (AZ-900) — Certified (2025)</span>
+                </div>
+                <div class="skill-category">
+                    <span class="skill-name">Competitive Programming</span>
+                    <span class="skill-items">190+ Problems Solved on LeetCode</span>
                 </div>
             </div>
         </section>
 
     </main>
-    <script src="{{ url_for('static', filename='cv/script.js') }}"></script>
-    <script>
-        feather.replace()
-    </script>
 </body>
 
 </html>

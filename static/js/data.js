@@ -26,7 +26,7 @@
 
     var GH_ENDPOINT = '/api/activity/github';
     var LC_ENDPOINT = '/api/activity/leetcode';
-    var CHART_CDN = 'https://cdn.jsdelivr.net/npm/chart.js';
+    var CHART_CDN = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js';
     var FETCH_TIMEOUT = 20000;
 
     /* Scope is set by initData() so router.js can tear a page down cleanly. */
@@ -109,6 +109,7 @@
         success: 'LIVE',
         cached: 'CACHED',
         stale: 'STALE',
+        partial: 'PARTIAL',
         empty: 'NO DATA',
         error: 'OFFLINE'
     };
@@ -555,36 +556,13 @@
         drawLeetcodeRing(easy, medium, hard);
         renderLeetcodeBento(data);
         renderLeetcodeRadar(data.skills);
-        renderHeatmap(data.calendar);
+        renderHeatmap(data.calendar, data.skills);
     }
 
     function drawLeetcodeRing(easy, medium, hard) {
         var t = tokens();
         var label = 'Solved problems by difficulty: ' + easy + ' easy, ' + medium + ' medium, ' + hard + ' hard.';
         var total = easy + medium + hard;
-
-        var centerTextPlugin = {
-            id: 'centerText',
-            afterDraw: function(chart) {
-                var ctx = chart.ctx;
-                var width = chart.width;
-                var height = chart.height;
-
-                ctx.save();
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-
-                ctx.font = 'bold 32px ' + t.display;
-                ctx.fillStyle = t.primary;
-                ctx.fillText(total, width / 2, height / 2 - 8);
-
-                ctx.font = '11px ' + t.display;
-                ctx.fillStyle = t.meta;
-                ctx.fillText('SOLVED', width / 2, height / 2 + 16);
-
-                ctx.restore();
-            }
-        };
 
         drawChart('lcDoughnutChart', {
             type: 'doughnut',
@@ -603,7 +581,7 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                cutout: '70%',
+                cutout: '72%',
                 layout: {
                     padding: 10
                 },
@@ -629,8 +607,7 @@
                     animateScale: true,
                     animateRotate: true
                 }
-            },
-            plugins: [centerTextPlugin]
+            }
         }, label);
     }
 
@@ -740,9 +717,13 @@
         }, 'Skill matrix: ' + list.map(function (s) { return s.name + ' ' + s.count; }).join(', ') + '.');
     }
 
-    function renderHeatmap(calendar) {
+    function renderHeatmap(calendar, skills) {
         var host = RM.$('#lc-heatmap');
         if (!host) return;
+
+        var section = host.closest('[data-state-region="lc-heatmap"]');
+        var legend = section ? RM.$('.heatmap-legend', section) : null;
+        var heading = section ? RM.$('.sub-label', section) : null;
 
         var cells = (calendar || []).map(function (value) {
             var level = Math.round(num(value));
@@ -750,11 +731,36 @@
         });
 
         if (!cells.length) {
+            var topicList = (skills || []).slice();
+            if (topicList.length) {
+                settle('lc-heatmap');
+                if (legend) legend.hidden = true;
+                if (heading) RM.txt(heading, 'ALGORITHMIC TOPIC BREAKDOWN');
+                host.className = 'topic-breakdown-grid state-content';
+                RM.clear(host);
+                var maxCount = Math.max.apply(null, topicList.map(function (s) { return num(s.count); }).concat([1]));
+                topicList.forEach(function (topic) {
+                    var card = RM.el('div', 'topic-chip-card');
+                    var top = RM.el('div', 'topic-chip-head');
+                    top.appendChild(RM.el('span', 'topic-chip-name', topic.name || 'Topic'));
+                    top.appendChild(RM.el('span', 'topic-chip-count', count(topic.count) + ' solved'));
+                    var track = RM.el('div', 'led-track');
+                    var fill = RM.el('div', 'led-segment');
+                    fill.style.width = Math.max(8, Math.round((num(topic.count) / maxCount) * 100)) + '%';
+                    track.appendChild(fill);
+                    card.appendChild(top);
+                    card.appendChild(track);
+                    host.appendChild(card);
+                });
+                return;
+            }
+
             notice('lc-heatmap', 'empty', 'CALENDAR NOT PUBLISHED',
-                'LeetCode does not expose a public submission calendar, so this heatmap has no real data to show. Nothing here is simulated.');
+                'LeetCode does not expose a public submission calendar, so this heatmap has no real data to show.');
             return;
         }
 
+        if (legend) legend.hidden = false;
         settle('lc-heatmap');
         RM.clear(host);
         cells.forEach(function (level) {
@@ -1006,7 +1012,8 @@
     function loadGithub() {
         var onActivity = !!RM.$('#gh-repo-list');
         var onDashboard = !!RM.$('#githubLangChart');
-        if (!onActivity && !onDashboard) return;
+        var homeRepos = RM.$('#about-gh-repos');
+        if (!onActivity && !onDashboard && !homeRepos) return;
 
         if (onActivity) githubLoading();
         if (onDashboard) {
@@ -1033,15 +1040,43 @@
                 return;
             }
 
-            setBadge('github', result.state === 'stale' ? 'stale' : (result.cached ? 'cached' : 'success'));
+            var partial = result.data.partial_errors || [];
+            var isPartial = result.data.status === 'partial' && partial.length > 0;
+            var badgeState = result.state === 'stale' ? 'stale' : (isPartial ? 'partial' : (result.cached ? 'cached' : 'success'));
+            setBadge('github', badgeState);
 
+            if (homeRepos && result.data.profile && hasCount(result.data.profile.public_repos)) {
+                setCounter('#about-gh-repos', result.data.profile.public_repos);
+            }
             if (onActivity) {
                 renderGithubProfile(result.data.profile || {});
-                renderLanguages(result.data.languages);
-                renderRepos(result.data.repos);
-                renderStream(result.data.activity);
+                if (partial.indexOf('repos') !== -1) {
+                    notice('gh-langs', 'error', 'SOME LIVE DATA UNAVAILABLE',
+                        'GitHub rate-limited repository data right now.', null, { label: 'RETRY', onClick: loadGithub });
+                    notice('gh-repos', 'error', 'SOME LIVE DATA UNAVAILABLE',
+                        'GitHub rate-limited repository data right now.', null, { label: 'RETRY', onClick: loadGithub });
+                } else {
+                    renderLanguages(result.data.languages);
+                    renderRepos(result.data.repos);
+                }
+                if (partial.indexOf('activity') !== -1) {
+                    notice('gh-stream', 'error', 'EVENT STREAM UNAVAILABLE',
+                        'GitHub public event feed did not respond.', null, { label: 'RETRY', onClick: loadGithub });
+                } else {
+                    renderStream(result.data.activity);
+                }
             }
-            if (onDashboard) renderDashboardGithub(result.data);
+            if (onDashboard) {
+                renderDashboardGithub(result.data);
+                if (partial.indexOf('repos') !== -1) {
+                    notice('dash-langs', 'error', 'SOME LIVE DATA UNAVAILABLE',
+                        'GitHub rate-limited repository data right now.', null, { label: 'RETRY', onClick: loadGithub });
+                }
+                if (partial.indexOf('activity') !== -1) {
+                    notice('dash-activity', 'error', 'EVENT STREAM UNAVAILABLE',
+                        'GitHub public event feed did not respond.', null, { label: 'RETRY', onClick: loadGithub });
+                }
+            }
 
             if (result.state === 'stale') {
                 var staleKeys = [];
@@ -1069,7 +1104,8 @@
     function loadLeetcode() {
         var onActivity = !!RM.$('#lc-total');
         var onDashboard = !!RM.$('#leetcodeChart');
-        if (!onActivity && !onDashboard) return;
+        var homeLc = RM.$('#about-lc-count');
+        if (!onActivity && !onDashboard && !homeLc) return;
 
         if (onActivity) leetcodeLoading();
         if (onDashboard) {
@@ -1093,6 +1129,9 @@
 
             setBadge('leetcode', result.state === 'stale' ? 'stale' : (result.cached ? 'cached' : 'success'));
 
+            if (homeLc && result.data.statistics && hasCount(result.data.statistics.total)) {
+                setCounter('#about-lc-count', result.data.statistics.total);
+            }
             if (onActivity) renderLeetcode(result.data);
             if (onDashboard) renderDashboardLeetcode(result.data);
 

@@ -143,4 +143,24 @@
             })
             .finally(function () { window.clearTimeout(timer); });
     };
+
+    /* Lightweight toast notification, safely built via textContent. */
+    var toastTimer = null;
+    RM.toast = function (message, kind) {
+        var host = RM.$('#rm-toast');
+        if (!host) {
+            host = RM.el('div', 'rm-toast');
+            host.id = 'rm-toast';
+            host.setAttribute('role', 'status');
+            host.setAttribute('aria-live', 'polite');
+            document.body.appendChild(host);
+        }
+        host.textContent = String(message || '');
+        host.dataset.kind = kind || 'info';
+        host.classList.add('is-visible');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+            host.classList.remove('is-visible');
+        }, 2800);
+    };
 })();

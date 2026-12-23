@@ -3,33 +3,80 @@
 {% block meta_description %}Get in touch with Raj Maheshwari for freelance work, internships, or AI/ML software collaborations.{% endblock %}
 {% block content %}
 <!-- Chapter 10: Contact (Deep Dark, Professional) -->
-        <section id="contact" class="chapter theme-deep-dark px-lg py-32 text-center relative z-10">
-            <h2 class="section-title mb-4 scroll-fade-up">LET'S CONNECT</h2>
-            <h2 class="massive-text gradient-purple scroll-scale">OPEN TO</h2>
-            <h2 class="massive-text gradient-purple scroll-scale delay-1" id="contact-typewriter">OPPORTUNITIES.</h2>
-            
-            <p class="lead-text mt-12 mb-4 scroll-fade-up delay-2" style="max-width: 600px; margin-left: auto; margin-right: auto;">
-                I'm actively looking for internships, collaborations, and freelance projects in AI/ML, data engineering, and full-stack development.
-            </p>
-            <p class="text-muted mb-12 scroll-fade-up delay-3" style="font-size: 0.9rem;">
-                Based in Mathura, India • Available for remote work
-            </p>
-            
-            <div class="contact-actions scroll-fade-up delay-4">
-                <a href="https://mail.google.com/mail/?view=cm&fs=1&to={{ config.email }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-white" aria-label="Email Me"><i aria-hidden="true" class="ph ph-envelope"></i> EMAIL ME</a>
-                <a href="https://github.com/{{ config.github_username }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-white" aria-label="GitHub"><i aria-hidden="true" class="ph ph-github-logo"></i> GITHUB</a>
-                <a href="{{ config.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-white" aria-label="LinkedIn"><i aria-hidden="true" class="ph ph-linkedin-logo"></i> LINKEDIN</a>
-                <a href="https://leetcode.com/u/{{ config.leetcode_username }}/" target="_blank" rel="noopener noreferrer" class="btn btn-outline-white" aria-label="LeetCode"><i aria-hidden="true" class="ph ph-code"></i> LEETCODE</a>
-            </div>
-            
-            <footer class="mt-32 pt-12 border-t border-dark">
-                <h3 class="footer-title">RAJ MAHESHWARI</h3>
-                <p class="text-muted text-sm mt-2">AI / ML DEVELOPER • B.TECH AI/ML • GLA UNIVERSITY</p>
-                <div class="mt-8 text-xs text-muted">
-                    Built with Flask, Three.js & live API integrations<br><br>
-                    © 2026 Raj Maheshwari.
+<section id="contact" class="chapter theme-deep-dark px-lg py-32 text-center relative z-10">
+    <div class="content-wrapper">
+        <h2 class="section-title mb-4 scroll-fade-up">LET'S CONNECT</h2>
+        <h2 class="massive-text gradient-purple scroll-scale">OPEN TO</h2>
+        <h2 class="massive-text gradient-purple scroll-scale delay-1" id="contact-typewriter">OPPORTUNITIES.</h2>
+
+        <p class="lead-text mt-12 mb-4 scroll-fade-up delay-2" style="max-width: 600px; margin-left: auto; margin-right: auto;">
+            I'm actively looking for internships, collaborations, and freelance projects in AI/ML, data engineering, and full-stack development.
+        </p>
+        <p class="text-muted mb-8 scroll-fade-up delay-3" style="font-size: 0.9rem;">
+            Based in Mathura, India • Available for remote work
+        </p>
+
+        <div class="contact-actions scroll-fade-up delay-4">
+            <a href="https://mail.google.com/mail/?view=cm&fs=1&to={{ config.email }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" aria-label="Email Me"><i aria-hidden="true" class="ph ph-envelope"></i> EMAIL ME</a>
+            <button type="button" class="btn" data-copy="{{ config.email }}" aria-label="Copy email address"><i aria-hidden="true" class="ph ph-copy"></i> COPY EMAIL</button>
+            <a href="https://github.com/{{ config.github_username }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-white" aria-label="GitHub"><i aria-hidden="true" class="ph ph-github-logo"></i> GITHUB</a>
+            <a href="{{ config.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-white" aria-label="LinkedIn"><i aria-hidden="true" class="ph ph-linkedin-logo"></i> LINKEDIN</a>
+            <a href="https://leetcode.com/u/{{ config.leetcode_username }}/" target="_blank" rel="noopener noreferrer" class="btn btn-outline-white" aria-label="LeetCode"><i aria-hidden="true" class="ph ph-code"></i> LEETCODE</a>
+        </div>
+
+        <!-- Validated Interactive Contact Form -->
+        <div class="contact-form-card scroll-fade-up delay-4">
+            <p class="eyebrow" style="text-align: left; margin-bottom: var(--space-4);">SEND A DIRECT MESSAGE</p>
+            <form id="contact-form" class="contact-form" novalidate>
+                <div class="field-hp" aria-hidden="true">
+                    <label for="contact-website">Website</label>
+                    <input type="text" id="contact-website" name="website" tabindex="-1" autocomplete="off">
                 </div>
-            </footer>
-        </section>
-        
-    {% endblock %}
+
+                <div class="field">
+                    <label for="contact-name">Your Name</label>
+                    <input type="text" id="contact-name" name="name" required placeholder="Jane Doe" autocomplete="name">
+                    <span class="field-error" data-error-for="name"></span>
+                </div>
+
+                <div class="field">
+                    <label for="contact-email">Your Email</label>
+                    <input type="email" id="contact-email" name="email" required placeholder="jane@company.com" autocomplete="email">
+                    <span class="field-error" data-error-for="email"></span>
+                </div>
+
+                <div class="field">
+                    <label for="contact-subject">Subject</label>
+                    <input type="text" id="contact-subject" name="subject" placeholder="Internship / Collaboration / Project Inquiry">
+                </div>
+
+                <div class="field">
+                    <label for="contact-message">Message</label>
+                    <textarea id="contact-message" name="message" required placeholder="Tell me about the role, project, or idea..."></textarea>
+                    <span class="field-error" data-error-for="message"></span>
+                </div>
+
+                <div id="contact-form-status" class="form-status" hidden role="status" aria-live="polite"></div>
+
+                <div id="contact-mailto-fallback" hidden>
+                    <a href="mailto:{{ config.email }}" class="btn btn-primary" style="width: 100%;">
+                        <i aria-hidden="true" class="ph ph-paper-plane-right"></i> OPEN IN MAIL CLIENT
+                    </a>
+                </div>
+
+                <button type="submit" class="cyber-btn primary" style="width: 100%;">
+                    SEND MESSAGE <span aria-hidden="true">→</span>
+                </button>
+            </form>
+        </div>
+
+        <footer class="mt-20 pt-12 border-t border-dark">
+            <h3 class="footer-title">RAJ MAHESHWARI</h3>
+            <p class="text-muted text-sm mt-2">AI / ML DEVELOPER • B.TECH AI/ML • GLA UNIVERSITY</p>
+            <div class="mt-4 text-xs text-muted">
+                Built with Flask, Three.js &amp; live API integrations • © 2026 Raj Maheshwari.
+            </div>
+        </footer>
+    </div>
+</section>
+{% endblock %}

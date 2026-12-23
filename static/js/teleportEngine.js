@@ -29,7 +29,8 @@ const TeleportTransition = {
         document.body.appendChild(this.lightningContainer);
         document.body.appendChild(this.flash);
 
-        this.appShell = document.body;
+        // Shake the content wrapper, never document.body, so fixed overlays and navs stay pinned.
+        this.appShell = document.getElementById('smooth-wrapper') || document.getElementById('main-content') || document.body;
         this.elementsCreated = true;
     },
 
@@ -164,9 +165,15 @@ const TeleportTransition = {
 
     async go(targetSelector, scrollEngine) {
         if (this.isTransitioning) return;
-        
+
         const targetEl = document.querySelector(targetSelector);
         if (!targetEl) return false;
+
+        if (window.RM && typeof window.RM.reduced === 'function' && window.RM.reduced()) {
+            if (scrollEngine) scrollEngine.scrollTo(targetSelector, { offset: -50, immediate: true });
+            else targetEl.scrollIntoView({ behavior: 'auto' });
+            return true;
+        }
 
         this.isTransitioning = true;
 

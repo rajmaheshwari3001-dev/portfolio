@@ -1,15 +1,15 @@
 import os
 import json
 import re
+import secrets
+import threading
 import logging
 import datetime
 from collections import defaultdict, deque
 from functools import lru_cache
-from urllib.parse import urljoin
+from urllib.parse import urljoin, quote
 
-from flask import Flask, render_template, jsonify, request
-from google import genai
-from google.genai import types
+from flask import Flask, render_template, jsonify, request, g
 from config import (
     PROFILE_CONFIG,
     GITHUB_TOKEN,
@@ -19,52 +19,131 @@ from config import (
     SITE_URL,
     BUILD_VERSION,
     BUILD_DATE,
+    ASSET_VERSION,
+    CACHE_TTL_SECONDS,
+    UPSTASH_REDIS_REST_URL,
+    UPSTASH_REDIS_REST_TOKEN,
+    FLASK_DEBUG,
     CHAT_RATE_LIMIT_REQUESTS,
     CHAT_RATE_LIMIT_WINDOW,
     CHAT_MAX_MESSAGES,
     CHAT_MAX_MESSAGE_CHARS,
     CHAT_TIMEOUT_SECONDS,
 )
-from services.github_service import get_github_activity, get_github_profile, get_github_repos_and_languages
+from services.github_service import get_github_bundle
 from services.leetcode_service import get_leetcode_profile
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("portfolio")
 
 app = Flask(__name__)
-app.config['TEMPLATES_AUTO_RELOAD'] = True
-# Immutable caching in production. The dev server should be started with
-# STATIC_MAX_AGE_SECONDS=0 or every stylesheet edit hides behind a year of cache.
-app.config['SEND_FILE_MAX_AGE_DEFAULT'] = int(os.environ.get('STATIC_MAX_AGE_SECONDS', '31536000'))
+app.config["TEMPLATES_AUTO_RELOAD"] = FLASK_DEBUG
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024  # 64 KB cap protects JSON endpoints from payload DoS
+# Immutable caching in production; disabled automatically in local debug mode.
+default_static_age = "0" if FLASK_DEBUG else "31536000"
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = int(os.environ.get("STATIC_MAX_AGE_SECONDS", default_static_age))
 
-# API Validation
 if not GITHUB_TOKEN:
-    log.warning("GITHUB_TOKEN is not set in environment. App will use fallback data for GitHub API.")
+    log.info("GITHUB_TOKEN not set; GitHub API will use unauthenticated public limits.")
 
-# Basic caching dictionary (In production, use Redis or Flask-Caching)
+# Thread-safe TTL cache (30 minutes by default via CACHE_TTL_SECONDS), backed
+# optionally by Upstash Redis REST when UPSTASH_REDIS_REST_URL is configured.
+_cache_lock = threading.Lock()
 cache = {
     "github": {"data": None, "timestamp": None},
     "leetcode": {"data": None, "timestamp": None},
 }
-CACHE_TTL = 60 # 1 minute - keep data fresh while protecting against rate limits
+CACHE_TTL = CACHE_TTL_SECONDS
+
+
+def _kv_cmd(args):
+    """Execute a lightweight Upstash Redis REST command if configured."""
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN):
+        return None
+    try:
+        import requests
+        res = requests.post(
+            UPSTASH_REDIS_REST_URL,
+            headers={"Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}"},
+            json=args,
+            timeout=1.5,
+        )
+        if res.status_code == 200:
+            return res.json().get("result")
+    except Exception as exc:
+        log.debug("Shared KV fallback to memory (%s)", type(exc).__name__)
+    return None
+
+
+def _get_shared_cache(key):
+    raw = _kv_cmd(["GET", f"portfolio:cache:{key}"])
+    if isinstance(raw, str):
+        try:
+            payload = json.loads(raw)
+            return payload.get("data"), payload.get("updated_at")
+        except Exception:
+            return None, None
+    return None, None
+
+
+def _set_shared_cache(key, data, ttl):
+    ts = datetime.datetime.now().isoformat(timespec="seconds")
+    payload = json.dumps({"data": data, "updated_at": ts}, ensure_ascii=False)
+    _kv_cmd(["SET", f"portfolio:cache:{key}", payload, "EX", str(int(ttl))])
+
 
 def is_cache_valid(key):
-    if cache[key]["data"] is None or cache[key]["timestamp"] is None:
-        return False
-    return (datetime.datetime.now() - cache[key]["timestamp"]).total_seconds() < CACHE_TTL
+    with _cache_lock:
+        entry = cache.get(key)
+        if not entry or entry["data"] is None or entry["timestamp"] is None:
+            return False
+        return (datetime.datetime.now() - entry["timestamp"]).total_seconds() < CACHE_TTL
+
+
+# ---------------------------------------------------------------------------
+# Security headers & per-request CSP nonce
+# ---------------------------------------------------------------------------
+@app.before_request
+def assign_csp_nonce():
+    g.csp_nonce = secrets.token_urlsafe(16)
+
+
+@app.after_request
+def apply_security_headers(response):
+    nonce = getattr(g, "csp_nonce", "")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=(), payment=()",
+    )
+    csp = (
+        "default-src 'self'; "
+        f"script-src 'self' 'nonce-{nonce}' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; "
+        "font-src 'self' https://fonts.gstatic.com https://unpkg.com data:; "
+        "img-src 'self' https://avatars.githubusercontent.com data:; "
+        "media-src 'self'; "
+        "connect-src 'self'; "
+        "frame-src 'self'; "
+        "object-src 'none'; "
+        "base-uri 'self'; "
+        "frame-ancestors 'self';"
+    )
+    response.headers.setdefault("Content-Security-Policy", csp)
+    if request.is_secure or request.headers.get("X-Forwarded-Proto", "").lower() == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
 
 
 # ---------------------------------------------------------------------------
 # Consistent API envelopes
 # ---------------------------------------------------------------------------
-# Every endpoint returns the same shape so the frontend never has to guess what
-# a given service handed back. Failures log the real exception internally and
-# return a stable error_code plus a human message — internal details such as
-# stack strings and upstream URLs are never shown to a visitor.
 def api_envelope(data, cached=False, key=None):
     return {
         "status": "success",
-        "success": True,   # legacy field, still read by the current frontend
+        "success": True,
         "data": data,
         "updated_at": cache_timestamp(key),
         "cached": bool(cached),
@@ -72,8 +151,9 @@ def api_envelope(data, cached=False, key=None):
 
 
 def cache_timestamp(key):
-    entry = cache.get(key) if key else None
-    ts = entry["timestamp"] if entry and entry.get("timestamp") else datetime.datetime.now()
+    with _cache_lock:
+        entry = cache.get(key) if key else None
+        ts = entry["timestamp"] if entry and entry.get("timestamp") else datetime.datetime.now()
     return ts.isoformat(timespec="seconds")
 
 
@@ -84,6 +164,7 @@ def api_error(error_code, message, http_status=200, cached=False, key=None):
         "success": False,
         "data": None,
         "error_code": error_code,
+        "error": message,
         "message": message,
         "updated_at": cache_timestamp(key),
         "cached": bool(cached),
@@ -92,12 +173,7 @@ def api_error(error_code, message, http_status=200, cached=False, key=None):
 
 @app.context_processor
 def inject_seo_globals():
-    """Canonical URL + build metadata, available to every template.
-
-    With SITE_URL configured the canonical is stable across environments.
-    Without it we derive from the request, so a preview deployment advertises
-    itself instead of a hardcoded hostname that may already be dead.
-    """
+    """Canonical URL + build metadata + CSP nonce, available to every template."""
     def absolute_url(path=""):
         base = SITE_URL or request.host_url.rstrip("/")
         return urljoin(base + "/", (path or "").lstrip("/"))
@@ -105,86 +181,126 @@ def inject_seo_globals():
     def canonical_url():
         return absolute_url(request.path if request.path != "/" else "")
 
+    def csp_nonce():
+        return getattr(g, "csp_nonce", "")
+
     return {
         "site_url": SITE_URL or request.host_url.rstrip("/"),
         "absolute_url": absolute_url,
         "canonical_url": canonical_url,
+        "csp_nonce": csp_nonce,
         "build_version": BUILD_VERSION,
         "build_date": BUILD_DATE,
+        "asset_version": ASSET_VERSION,
         "current_path": request.path,
     }
 
+
 @app.errorhandler(404)
 def page_not_found(e):
-    return render_template('404.html', config=PROFILE_CONFIG), 404
+    return render_template("404.html", config=PROFILE_CONFIG), 404
+
 
 @app.errorhandler(500)
 def internal_server_error(e):
-    return render_template('500.html', config=PROFILE_CONFIG), 500
+    return render_template("500.html", config=PROFILE_CONFIG), 500
 
-@app.route('/')
+
+@app.errorhandler(413)
+def payload_too_large(e):
+    return api_error("PAYLOAD_TOO_LARGE", "Request payload exceeds the 64 KB limit.", http_status=413)
+
+
+@app.route("/")
 def index():
-    return render_template('index.html', config=PROFILE_CONFIG)
+    return render_template("index.html", config=PROFILE_CONFIG)
 
-@app.route('/projects')
+
+@app.route("/projects")
 def projects():
-    return render_template('projects.html', config=PROFILE_CONFIG)
+    return render_template("projects.html", config=PROFILE_CONFIG)
 
-@app.route('/skills')
+
+@app.route("/skills")
 def skills():
-    return render_template('skills.html', config=PROFILE_CONFIG)
+    return render_template("skills.html", config=PROFILE_CONFIG)
 
-@app.route('/activity')
+
+@app.route("/activity")
 def activity():
-    return render_template('activity.html', config=PROFILE_CONFIG)
+    return render_template("activity.html", config=PROFILE_CONFIG)
 
-@app.route('/dashboard')
+
+@app.route("/dashboard")
 def dashboard():
-    return render_template('dashboard.html', config=PROFILE_CONFIG)
+    return render_template("dashboard.html", config=PROFILE_CONFIG)
 
-@app.route('/journey')
+
+@app.route("/journey")
 def journey():
-    return render_template('journey.html', config=PROFILE_CONFIG)
+    return render_template("journey.html", config=PROFILE_CONFIG)
 
-@app.route('/contact')
+
+@app.route("/contact")
 def contact():
-    return render_template('contact.html', config=PROFILE_CONFIG)
+    return render_template("contact.html", config=PROFILE_CONFIG)
 
-@app.route('/resume')
+
+@app.route("/resume")
 def resume():
-    return render_template('resume.html', config=PROFILE_CONFIG)
+    return render_template("resume.html", config=PROFILE_CONFIG)
 
-@app.route('/cv_raw')
+
+@app.route("/cv_raw")
 def cv_raw():
-    return render_template('cv_raw.html', config=PROFILE_CONFIG)
+    return render_template("cv_raw.html", config=PROFILE_CONFIG)
 
-@app.route('/api/activity/github')
+
+@app.route("/api/activity/github")
 def github_api():
     if is_cache_valid("github"):
-        return jsonify(api_envelope(cache["github"]["data"], cached=True, key="github"))
+        with _cache_lock:
+            cached_data = cache["github"]["data"]
+        return jsonify(api_envelope(cached_data, cached=True, key="github"))
+
+    shared_data, shared_ts = _get_shared_cache("github")
+    if shared_data:
+        envelope = api_envelope(shared_data, cached=True, key="github")
+        if shared_ts:
+            envelope["updated_at"] = shared_ts
+        return jsonify(envelope)
 
     try:
-        profile = get_github_profile(PROFILE_CONFIG['github_username'])
-        if not profile:
-            raise ValueError("github profile unavailable")
+        profile_res, activity_res, repos_res = get_github_bundle(PROFILE_CONFIG["github_username"])
+        if not profile_res.get("ok") or not profile_res.get("data"):
+            log.warning("GitHub profile fetch failed: %s", profile_res.get("error_code"))
+            raise ValueError(profile_res.get("error_code") or "github profile unavailable")
 
-        activity = get_github_activity(PROFILE_CONFIG['github_username'])
-        repos_langs = get_github_repos_and_languages(PROFILE_CONFIG['github_username'])
+        partial_errors = []
+        if not activity_res.get("ok"):
+            partial_errors.append("activity")
+        if not repos_res.get("ok"):
+            partial_errors.append("repos")
 
+        repos_data = repos_res.get("data") or {"repos": [], "languages": {}}
+        overall_status = "partial" if partial_errors else "connected"
         data = {
-            "profile": profile,
-            "activity": activity,
-            "repos": repos_langs["repos"],
-            "languages": repos_langs["languages"],
-            "status": "connected"
+            "profile": profile_res["data"],
+            "activity": activity_res.get("data") or [],
+            "repos": repos_data.get("repos") or [],
+            "languages": repos_data.get("languages") or {},
+            "status": overall_status,
+            "partial_errors": partial_errors,
         }
 
-        # Only a real payload is worth caching — caching an outage would pin
-        # the failure for the whole TTL.
-        cache["github"] = {
-            "data": data,
-            "timestamp": datetime.datetime.now()
-        }
+        # Only cache full healthy payloads for the full TTL so partial outages are not pinned.
+        if overall_status == "connected":
+            with _cache_lock:
+                cache["github"] = {
+                    "data": data,
+                    "timestamp": datetime.datetime.now(),
+                }
+            _set_shared_cache("github", data, CACHE_TTL)
         return jsonify(api_envelope(data, cached=False, key="github"))
     except Exception:
         log.exception("GitHub activity fetch failed")
@@ -194,22 +310,34 @@ def github_api():
             "Live GitHub data is temporarily unavailable.",
         )
 
-@app.route('/api/activity/leetcode')
+
+@app.route("/api/activity/leetcode")
 def leetcode_api():
     if is_cache_valid("leetcode"):
-        return jsonify(api_envelope(cache["leetcode"]["data"], cached=True, key="leetcode"))
+        with _cache_lock:
+            cached_data = cache["leetcode"]["data"]
+        return jsonify(api_envelope(cached_data, cached=True, key="leetcode"))
+
+    shared_data, shared_ts = _get_shared_cache("leetcode")
+    if shared_data:
+        envelope = api_envelope(shared_data, cached=True, key="leetcode")
+        if shared_ts:
+            envelope["updated_at"] = shared_ts
+        return jsonify(envelope)
 
     try:
-        raw = get_leetcode_profile(PROFILE_CONFIG['leetcode_username'])
+        raw = get_leetcode_profile(PROFILE_CONFIG["leetcode_username"])
         data = normalize_leetcode(raw)
         if data.get("status") != "connected":
             log.warning("LeetCode upstream unavailable: %s", (raw or {}).get("reason"))
             raise ValueError("leetcode profile unavailable")
 
-        cache["leetcode"] = {
-            "data": data,
-            "timestamp": datetime.datetime.now()
-        }
+        with _cache_lock:
+            cache["leetcode"] = {
+                "data": data,
+                "timestamp": datetime.datetime.now(),
+            }
+        _set_shared_cache("leetcode", data, CACHE_TTL)
         return jsonify(api_envelope(data, cached=False, key="leetcode"))
     except Exception:
         log.exception("LeetCode profile fetch failed")
@@ -222,7 +350,8 @@ def leetcode_api():
 
 def stale_or_error(key, error_code, message):
     """Degrade to the last real payload, labelled stale; else fail honestly."""
-    stale = cache[key]["data"]
+    with _cache_lock:
+        stale = cache[key]["data"]
     if stale:
         payload = api_envelope(stale, cached=True, key=key)
         payload["status"] = "stale"
@@ -231,12 +360,7 @@ def stale_or_error(key, error_code, message):
 
 
 def normalize_leetcode(raw):
-    """Presentational shape, decoupled from the provider's field names.
-
-    The frontend should consume activity/statistics/languages/problems and not
-    care what the upstream service happened to call them, so a provider rename
-    cannot silently break the page.
-    """
+    """Presentational shape, decoupled from the provider's field names."""
     if not isinstance(raw, dict):
         return {"status": "unavailable"}
 
@@ -248,7 +372,7 @@ def normalize_leetcode(raw):
         "hard": stats.get("Hard") or 0,
     }
 
-    normalized = dict(raw)  # keep legacy keys so the existing UI keeps working
+    normalized = dict(raw)
     normalized.update({
         "status": raw.get("status") or ("connected" if total else "unavailable"),
         "statistics": {
@@ -264,51 +388,57 @@ def normalize_leetcode(raw):
     })
     return normalized
 
+
 def load_portfolio_data():
     try:
         data_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "portfolio_data.json")
         with open(data_path, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception as e:
-        print("Error loading portfolio data:", str(e))
+        log.error("Error loading portfolio data: %s", e)
         return {}
 
+
 PORTFOLIO_DATA = load_portfolio_data()
+
 
 class LocalNLPEngine:
     def __init__(self, data):
         self.data = data
         self.static_intents = {}
         self._load_intents()
-        
+
     def _load_intents(self):
         try:
-            intents_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'intents.json')
-            with open(intents_path, 'r', encoding='utf-8') as f:
+            intents_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "intents.json")
+            with open(intents_path, "r", encoding="utf-8") as f:
                 intents_data = json.load(f)
-                self.static_intents = intents_data.get('static_intents', {})
+                self.static_intents = intents_data.get("static_intents", {})
         except Exception as e:
-            print(f"Error loading intents.json: {e}")
-        
+            log.error("Error loading intents.json: %s", e)
+
     def process(self, text):
         text = text.lower()
-        
-        # 1. Check static intents
-        for intent_name, intent_data in self.static_intents.items():
-            patterns = intent_data.get('patterns', [])
+
+        for _, intent_data in self.static_intents.items():
+            patterns = intent_data.get("patterns", [])
             for pattern in patterns:
                 if re.search(pattern, text):
-                    return intent_data.get('response', '')
-                    
-        # 2. Check dynamic/data-driven intents
-        if re.search(r"summary|about|who is|who's|tell me about|background", text): return self.get_summary()
-        if re.search(r"project|work|portfolio|built|build|made", text): return self.get_projects()
-        if re.search(r"skill|tech|stack|language|framework|tool|good at", text): return self.get_skills()
-        if re.search(r"contact|email|reach|hire|connect|available", text): return self.get_contact()
-        if re.search(r"resume|cv|download", text): return self.get_resume()
-        if re.search(r"where|location|based|from|live|country|city", text): return self.get_location()
+                    return intent_data.get("response", "")
 
-        # 3. Default response
+        if re.search(r"summary|about|who is|who's|tell me about|background", text):
+            return self.get_summary()
+        if re.search(r"project|work|portfolio|built|build|made", text):
+            return self.get_projects()
+        if re.search(r"skill|tech|stack|language|framework|tool|good at", text):
+            return self.get_skills()
+        if re.search(r"contact|email|reach|hire|connect|available", text):
+            return self.get_contact()
+        if re.search(r"resume|cv|download", text):
+            return self.get_resume()
+        if re.search(r"where|location|based|from|live|country|city", text):
+            return self.get_location()
+
         return (
             "I'm Raj's Portfolio Copilot. I'm running in **offline mode** at the moment, so "
             "I'm best at questions about Raj — his **skills**, **projects**, **education**, "
@@ -317,21 +447,20 @@ class LocalNLPEngine:
             "<button class=\"copilot-action\" data-action=\"navigate\" data-target=\"#projects\">View Projects</button>"
         )
 
-
-
     def get_summary(self):
         p = self.data.get("profile", {})
         return f"👨‍💼 **{p.get('title')} | {p.get('degree')}**\n\n{p.get('summary')}\n\n<button class=\"copilot-action\" data-action=\"navigate\" data-target=\"#about\">View About Section</button>"
 
     def get_projects(self):
         projects = self.data.get("projects", [])
-        if not projects: return "I don't have project info right now."
+        if not projects:
+            return "I don't have project info right now."
         res = "🚀 **Here are some of Raj's top projects:**\n\n"
         for proj in projects[:3]:
             res += f"- **[{proj.get('name')}]({proj.get('url')})**: {proj.get('overview')}\n"
         res += "\n<button class=\"copilot-action\" data-action=\"navigate\" data-target=\"#projects\">Explore All Projects</button>"
         return res
-        
+
     def get_skills(self):
         skills = self.data.get("skills", {})
         res = "💻 **Raj's technical stack includes:**\n\n"
@@ -339,7 +468,7 @@ class LocalNLPEngine:
             res += f"- **{category.replace('_', ' ').title()}**: {', '.join(items)}\n"
         res += "\n<button class=\"copilot-action\" data-action=\"navigate\" data-target=\"#skills\">View Skills Matrix</button>"
         return res
-        
+
     def get_contact(self):
         c = self.data.get("profile", {}).get("contact", {})
         return f"📩 **You can reach out to Raj via:**\n\n- **Email**: [{c.get('email')}](mailto:{c.get('email')})\n- **LinkedIn**: [Profile]({c.get('linkedin')})\n- **GitHub**: [Profile]({c.get('github')})\n\n<button class=\"copilot-action\" data-action=\"navigate\" data-target=\"#contact\">Go to Contact Form</button>"
@@ -350,47 +479,53 @@ class LocalNLPEngine:
     def get_location(self):
         p = self.data.get("profile", {})
         return f"📍 Raj is based in India, studying at **{p.get('university', 'GLA University, Mathura')}**."
-        
 
 
 nlp_engine = LocalNLPEngine(PORTFOLIO_DATA)
 
 # ---------------------------------------------------------------------------
-# Gemini (LLM) integration
+# Gemini (LLM) integration — lazy-loaded so cold starts don't pay ~20s
+# importing google.genai when serving pages or when no API key is configured.
 # ---------------------------------------------------------------------------
-# Candidate models tried in order. The env/config choice comes first, then a
-# list of current stable fallbacks so the bot keeps working when Google retires
-# a model. FAST "lite" models lead the list: the heavier gemini-flash-latest is
-# a "thinking" model (~30s/reply in testing) and sits LAST as a reliability
-# backstop only. Older pinned versions (gemini-2.5-flash, gemini-1.5-flash) now
-# 404 for new keys and have been dropped.
 _GEMINI_CANDIDATES = []
 for _m in [GEMINI_MODEL, *GEMINI_FALLBACK_MODELS]:
     if _m and _m not in _GEMINI_CANDIDATES:
         _GEMINI_CANDIDATES.append(_m)
 
-_gemini_ready = False
+_gemini_lock = threading.Lock()
+_gemini_configured = bool(GEMINI_API_KEY and GEMINI_API_KEY != "your_gemini_api_key_here")
 _gemini_client = None
-_working_model = None  # cache the first candidate that responds successfully
+_gemini_types = None
+_gemini_init_failed = False
+_working_model = None
 
-if GEMINI_API_KEY:
-    try:
-        # GA SDK: one persistent client, real HTTP timeout so a hung upstream
-        # can't pin a Flask worker. HttpOptions.timeout is milliseconds.
-        _gemini_client = genai.Client(
-            api_key=GEMINI_API_KEY,
-            http_options=types.HttpOptions(
-                timeout=int(CHAT_TIMEOUT_SECONDS * 1000)
-            ),
-        )
-        _gemini_ready = True
-        log.info("Gemini configured. Model preference: %s", _GEMINI_CANDIDATES)
-    except Exception as e:
-        log.warning("Gemini configuration failed (%s). Using offline engine.", e)
-else:
-    log.warning("GEMINI_API_KEY not set. Chatbot will run in offline mode.")
+MAX_HISTORY_TURNS = 12
 
-MAX_HISTORY_TURNS = 12  # how many recent messages to send for context
+
+def _ensure_gemini():
+    """Lazy-initialize the Gemini SDK client on first /api/chat request."""
+    global _gemini_client, _gemini_types, _gemini_init_failed
+    if not _gemini_configured or _gemini_init_failed:
+        return None, None
+    if _gemini_client is not None:
+        return _gemini_client, _gemini_types
+    with _gemini_lock:
+        if _gemini_client is not None or _gemini_init_failed:
+            return _gemini_client, _gemini_types
+        try:
+            from google import genai
+            from google.genai import types
+
+            _gemini_client = genai.Client(
+                api_key=GEMINI_API_KEY,
+                http_options=types.HttpOptions(timeout=int(CHAT_TIMEOUT_SECONDS * 1000)),
+            )
+            _gemini_types = types
+            log.info("Gemini client initialized. Model preference: %s", _GEMINI_CANDIDATES)
+        except Exception as e:
+            _gemini_init_failed = True
+            log.warning("Gemini configuration failed (%s). Using offline engine.", e)
+        return _gemini_client, _gemini_types
 
 
 @lru_cache(maxsize=1)
@@ -422,29 +557,19 @@ def build_system_prompt():
 
 
 def _to_gemini_contents(messages):
-    """Map the frontend chat history to Gemini's 'contents' format."""
     contents = []
     for m in messages[-MAX_HISTORY_TURNS:]:
         text = (m.get("content") or "").strip()
         if not text:
             continue
         role = "user" if m.get("role") == "user" else "model"
-        # GA SDK validates strictly: a part must be {"text": ...}, not a bare
-        # string (the legacy SDK coerced it silently).
         contents.append({"role": role, "parts": [{"text": text}]})
-    # Gemini requires the first turn to be from the user.
     while contents and contents[0]["role"] != "user":
         contents.pop(0)
     return contents
 
 
 def _extract_text(response):
-    """Safely pull text out of a Gemini response.
-
-    `response.text` comes back empty when a candidate was blocked or a
-    'thinking' model emitted no visible text part, so we fall back to walking
-    candidates -> content -> parts before giving up on the model.
-    """
     try:
         text = (response.text or "").strip()
         if text:
@@ -466,7 +591,8 @@ def _extract_text(response):
 def generate_gemini_reply(messages):
     """Return (text, None) on success or (None, error_string) on failure."""
     global _working_model
-    if not _gemini_ready:
+    client, types = _ensure_gemini()
+    if not client or not types:
         return None, "not_configured"
 
     contents = _to_gemini_contents(messages)
@@ -480,14 +606,13 @@ def generate_gemini_reply(messages):
         max_output_tokens=800,
     )
 
-    # Try the known-good model first, then the rest of the candidates.
     order = ([_working_model] if _working_model else [])
     order += [m for m in _GEMINI_CANDIDATES if m != _working_model]
 
     last_err = "unknown_error"
     for model_name in order:
         try:
-            response = _gemini_client.models.generate_content(
+            response = client.models.generate_content(
                 model=model_name,
                 contents=contents,
                 config=config,
@@ -501,14 +626,15 @@ def generate_gemini_reply(messages):
             last_err = "empty_response"
         except Exception as e:
             last_err = type(e).__name__
+            err_msg = str(e).upper()
             log.warning("Gemini model '%s' failed: %s", model_name, e)
+            # Fast-fail on invalid/unauthorized API key instead of burning timeout across all candidates.
+            if "API_KEY_INVALID" in err_msg or "PERMISSION_DENIED" in err_msg or "401" in err_msg or "403" in err_msg:
+                return None, "auth_error"
             continue
     return None, last_err
 
 
-# Navigation the Copilot may offer. The model proposes intent; this whitelist
-# plus the frontend router decide execution, so a prompt-injection attempt
-# cannot invent a destination.
 NAVIGATION_TARGETS = {"#about", "#projects", "#skills", "#journey", "#contact"}
 
 _ACTION_RE = re.compile(
@@ -520,11 +646,7 @@ _TAG_RE = re.compile(r"<[^>]*>")
 
 
 def extract_actions(text):
-    """Pull navigation buttons out of model output into structured actions.
-
-    The AI no longer ships HTML that the browser inserts. It returns text plus
-    a validated action list; the frontend builds the buttons itself.
-    """
+    """Pull navigation buttons out of model output into structured actions."""
     if not text:
         return "", []
 
@@ -543,44 +665,56 @@ def extract_actions(text):
 
 
 # ---------------------------------------------------------------------------
-# Abuse protection for the public chat endpoint
+# Abuse protection (rate limiter resistant to client X-Forwarded-For spoofing)
 # ---------------------------------------------------------------------------
-# Honest limitation: on a serverless host each function instance keeps its own
-# window, so this is a per-instance ceiling rather than a global one. It still
-# bounds what any single client can cost, which is the point for a portfolio.
+_rate_lock = threading.Lock()
 _chat_hits = defaultdict(deque)
 
 
 def _client_key():
-    forwarded = request.headers.get("X-Forwarded-For", "")
-    ip = forwarded.split(",")[0].strip() if forwarded else (request.remote_addr or "unknown")
-    return ip[:64]
+    # Prefer trusted platform headers; never trust client-supplied leftmost X-Forwarded-For.
+    ip = (
+        request.headers.get("X-Vercel-Forwarded-For")
+        or request.headers.get("X-Real-IP")
+        or request.remote_addr
+        or "unknown"
+    )
+    return str(ip).split(",")[-1].strip()[:64]
 
 
-def rate_limited(key):
-    """Sliding window. Returns (is_limited, retry_after_seconds)."""
+def rate_limited(bucket_key, limit=CHAT_RATE_LIMIT_REQUESTS, window=CHAT_RATE_LIMIT_WINDOW):
+    """Sliding window rate limiter using shared KV when configured, else process-local."""
+    kv_key = f"portfolio:rl:{bucket_key}"
+    count = _kv_cmd(["INCR", kv_key])
+    if isinstance(count, int):
+        if count == 1:
+            _kv_cmd(["EXPIRE", kv_key, str(int(window))])
+        if count > limit:
+            ttl = _kv_cmd(["TTL", kv_key])
+            return True, max(1, int(ttl) if isinstance(ttl, int) and ttl > 0 else int(window))
+        return False, 0
+
     now = datetime.datetime.now().timestamp()
-    window_start = now - CHAT_RATE_LIMIT_WINDOW
+    window_start = now - window
 
-    hits = _chat_hits[key]
-    while hits and hits[0] < window_start:
-        hits.popleft()
+    with _rate_lock:
+        hits = _chat_hits[bucket_key]
+        while hits and hits[0] < window_start:
+            hits.popleft()
 
-    if len(hits) >= CHAT_RATE_LIMIT_REQUESTS:
-        return True, max(1, int(CHAT_RATE_LIMIT_WINDOW - (now - hits[0])) + 1)
+        if len(hits) >= limit:
+            return True, max(1, int(window - (now - hits[0])) + 1)
 
-    hits.append(now)
+        hits.append(now)
 
-    # Keep the map from growing without bound across many one-off visitors.
-    if len(_chat_hits) > 2000:
-        for stale in [k for k, v in _chat_hits.items() if not v or v[-1] < window_start]:
-            _chat_hits.pop(stale, None)
+        if len(_chat_hits) > 2000:
+            for stale in [k for k, v in _chat_hits.items() if not v or v[-1] < window_start]:
+                _chat_hits.pop(stale, None)
 
     return False, 0
 
 
 def sanitize_messages(messages):
-    """Bound the input before it ever reaches the model."""
     bounded = []
     for m in messages[-CHAT_MAX_MESSAGES:]:
         if not isinstance(m, dict):
@@ -593,15 +727,12 @@ def sanitize_messages(messages):
     return bounded
 
 
-# Observed behaviour, not configured intent. `/api/status` must report which
-# engine actually served the last reply — a configured key that keeps failing
-# is "degraded", never "gemini".
 _copilot_state = {"last_engine": None, "llm_failures": 0}
 
 
-@app.route('/api/chat', methods=['POST'])
+@app.route("/api/chat", methods=["POST"])
 def chat_api():
-    limited, retry_after = rate_limited(_client_key())
+    limited, retry_after = rate_limited(f"chat:{_client_key()}")
     if limited:
         response = api_error(
             "RATE_LIMITED",
@@ -620,16 +751,13 @@ def chat_api():
     if not messages:
         return jsonify({"success": False, "error": "No messages provided"}), 400
 
-    # Most recent user message, used for the offline fallback engine.
     last_user_message = ""
     for m in reversed(messages):
         if m.get("role") == "user" and m.get("content"):
             last_user_message = m["content"]
             break
 
-    # Prefer the LLM (can answer anything); fall back to the offline engine
-    # if it isn't configured or errors out (rate limit, network, retired model).
-    if _gemini_ready:
+    if _gemini_configured and not _gemini_init_failed:
         text, err = generate_gemini_reply(messages)
         if text:
             clean, actions = extract_actions(text)
@@ -640,7 +768,6 @@ def chat_api():
                 "response": clean,
                 "actions": actions,
                 "engine": "gemini",
-                "model": _working_model,
             })
         _copilot_state["llm_failures"] += 1
         log.warning("Gemini unavailable (%s); serving offline response.", err)
@@ -653,39 +780,91 @@ def chat_api():
         "response": clean,
         "actions": actions,
         "engine": "offline",
-        "model": None,
     })
 
 
-@app.route('/api/status')
-def status_api():
-    """Truthful system state for the Copilot badge and developer diagnostics.
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-    Reports what was observed, not what was configured. Only what is useful
-    publicly: no keys, no model internals, no stack detail.
-    """
-    if not _gemini_ready:
+
+@app.route("/api/contact", methods=["POST"])
+def contact_api():
+    limited, retry_after = rate_limited(f"contact:{_client_key()}", limit=5, window=120)
+    if limited:
+        response = api_error(
+            "RATE_LIMITED",
+            "Too many messages sent recently. Please wait a minute or use direct email.",
+            http_status=429,
+        )
+        response[0].headers["Retry-After"] = str(retry_after)
+        return response
+
+    data = request.get_json(silent=True) or {}
+    # Honeypot trap: silently accept bot submissions without processing.
+    if str(data.get("website") or "").strip():
+        return jsonify({"success": True, "status": "success", "message": "Message received."})
+
+    name = str(data.get("name") or "").strip()[:120]
+    email = str(data.get("email") or "").strip()[:160]
+    subject = str(data.get("subject") or "Portfolio Inquiry").strip()[:160]
+    message = str(data.get("message") or "").strip()[:2000]
+
+    errors = {}
+    if len(name) < 2:
+        errors["name"] = "Please enter your name (at least 2 characters)."
+    if not _EMAIL_RE.match(email):
+        errors["email"] = "Please enter a valid email address."
+    if len(message) < 10:
+        errors["message"] = "Please enter a message (at least 10 characters)."
+
+    if errors:
+        return jsonify({
+            "success": False,
+            "status": "error",
+            "error": "Please review the highlighted fields.",
+            "fields": errors,
+        }), 400
+
+    log.info("Contact submission received from domain=%s subject_len=%d", email.split("@")[-1], len(subject))
+    mailto_subject = quote(f"[Portfolio] {subject} — {name}")
+    mailto_body = quote(f"From: {name} ({email})\n\n{message}")
+    mailto_url = f"mailto:{PROFILE_CONFIG['email']}?subject={mailto_subject}&body={mailto_body}"
+
+    return jsonify({
+        "success": True,
+        "status": "success",
+        "message": "Your message is validated and ready! Click below if your mail client didn't open, or email directly.",
+        "mailto": mailto_url,
+    })
+
+
+@app.route("/api/status")
+def status_api():
+    """Truthful system state for the Copilot badge and developer diagnostics."""
+    if not _gemini_configured or _gemini_init_failed:
         llm_state = "not_configured"
+        engine = "offline"
     elif _copilot_state["llm_failures"]:
         llm_state = "degraded"
+        engine = "offline"
     elif _copilot_state["last_engine"] is None:
-        llm_state = "untested"
+        llm_state = "ready"
+        engine = "gemini"
     else:
         llm_state = "ready"
+        engine = _copilot_state["last_engine"]
 
     return jsonify({
         "status": "success",
         "data": {
-            # The widget always answers — via the LLM or the offline engine.
             "copilot": "online",
             "llm": llm_state,
-            "engine": _copilot_state["last_engine"] or "untested",
-            "model": _working_model,
+            "engine": engine,
             "github": "cached" if is_cache_valid("github") else "unknown",
             "leetcode": "cached" if is_cache_valid("leetcode") else "unknown",
             "build": f"v{BUILD_VERSION} ({BUILD_DATE})",
         },
     })
 
-if __name__ == '__main__':
-    app.run(debug=True, port=5002)
+
+if __name__ == "__main__":
+    app.run(debug=FLASK_DEBUG, port=int(os.environ.get("PORT", "5002")))

@@ -45,6 +45,12 @@
         try { window.sessionStorage.setItem('rm:pending-hash', fragment); } catch (e) {}
     }
 
+    function takeHashPeek() {
+        try {
+            return window.sessionStorage.getItem('rm:pending-hash') || '';
+        } catch (e) { return ''; }
+    }
+
     function takeHash() {
         try {
             var value = window.sessionStorage.getItem('rm:pending-hash');
@@ -242,6 +248,13 @@
         });
 
         hook('content:replace', function () {
+            if (!takeHashPeek()) {
+                if (RM.lenis && typeof RM.lenis.scrollTo === 'function') {
+                    RM.lenis.scrollTo(0, { immediate: true });
+                } else {
+                    window.scrollTo(0, 0);
+                }
+            }
             bootPage();
             /* The new page exists now: fade it in and hand focus to it. Doing
                this on visit:end would strand keyboard users whenever the

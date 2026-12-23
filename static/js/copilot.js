@@ -8,76 +8,104 @@ document.addEventListener('DOMContentLoaded', () => {
     const copilotBody = document.getElementById('copilot-body');
     const typingIndicator = document.getElementById('copilot-typing');
     const statusText = document.getElementById('copilot-status-text');
-    const statusDot = copilotWindow.querySelector('.copilot-status-dot');
+    const statusDot = copilotWindow ? copilotWindow.querySelector('.copilot-status-dot') : null;
+
+    if (!copilotOrb || !copilotWindow || !copilotInput || !copilotSend || !copilotBody) return;
 
     let chatHistory = [];
     let isOpen = false;
+    let isSending = false;
 
-    // --- Status: fetch truth from /api/status ---
     function fetchStatus() {
         fetch('/api/status')
             .then(r => r.json())
             .then(data => {
                 if (!data || data.status !== 'success') return;
-                const d = data.data;
-                const parts = [];
-                if (d.engine) parts.push(d.engine);
+                const d = data.data || {};
+                const engineLabel = d.engine === 'gemini' ? 'Gemini AI' : 'Offline Mode';
+                const parts = [engineLabel];
                 if (d.build) parts.push(d.build);
-                statusText.textContent = parts.length ? parts.join(' · ') : 'Online';
-                if (d.llm === 'not_configured') {
-                    statusDot.style.background = '#f59e0b';
-                    statusDot.style.boxShadow = '0 0 8px #f59e0b';
-                } else if (d.llm === 'degraded') {
-                    statusDot.style.background = '#f97316';
-                    statusDot.style.boxShadow = '0 0 8px #f97316';
+                if (statusText) statusText.textContent = parts.join(' · ');
+                if (statusDot) {
+                    if (d.llm === 'not_configured') {
+                        statusDot.style.background = '#f59e0b';
+                        statusDot.style.boxShadow = '0 0 8px #f59e0b';
+                    } else if (d.llm === 'degraded') {
+                        statusDot.style.background = '#f97316';
+                        statusDot.style.boxShadow = '0 0 8px #f97316';
+                    } else {
+                        statusDot.style.background = '';
+                        statusDot.style.boxShadow = '';
+                    }
                 }
             })
-            .catch(() => { statusText.textContent = 'Online'; });
+            .catch(() => {
+                if (statusText) statusText.textContent = 'Online';
+            });
     }
     fetchStatus();
 
-    // --- Toggle Chat Window ---
-    function toggleChat() {
-        isOpen = !isOpen;
+    function setOpen(next) {
+        isOpen = !!next;
+        copilotWindow.classList.toggle('active', isOpen);
+        copilotOrb.setAttribute('aria-expanded', String(isOpen));
+        copilotWindow.setAttribute('aria-hidden', String(!isOpen));
         if (isOpen) {
-            copilotWindow.classList.add('active');
-            copilotOrb.setAttribute('aria-expanded', 'true');
-            copilotWindow.setAttribute('aria-hidden', 'false');
-            if (chatHistory.length === 0) {
-                setTimeout(() => copilotInput.focus(), 400);
-            }
+            setTimeout(() => copilotInput.focus(), 220);
         } else {
-            copilotWindow.classList.remove('active');
-            copilotOrb.setAttribute('aria-expanded', 'false');
-            copilotWindow.setAttribute('aria-hidden', 'true');
+            copilotOrb.focus();
         }
     }
 
-    copilotOrb.addEventListener('click', toggleChat);
-    copilotClose.addEventListener('click', toggleChat);
-
-    // --- NEW CHAT: reset conversation ---
-    copilotNewChat.addEventListener('click', () => {
-        chatHistory = [];
-        const msgs = copilotBody.querySelectorAll('.copilot-msg:not(:first-child)');
-        msgs.forEach(m => m.remove());
-        const qa = copilotBody.querySelector('.copilot-quick-actions');
-        if (qa) qa.style.display = '';
-        copilotInput.value = '';
-        copilotInput.focus();
-    });
-
-    function escapeHtml(str) {
-        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    function toggleChat() {
+        setOpen(!isOpen);
     }
 
-    // --- Lightweight Markdown -> HTML ---
+    copilotOrb.addEventListener('click', toggleChat);
+    if (copilotClose) copilotClose.addEventListener('click', () => setOpen(false));
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isOpen) {
+            setOpen(false);
+        }
+    });
+
+    if (copilotNewChat) {
+        copilotNewChat.addEventListener('click', () => {
+            chatHistory = [];
+            const msgs = copilotBody.querySelectorAll('.copilot-msg:not(:first-child)');
+            msgs.forEach(m => m.remove());
+            const qa = copilotBody.querySelector('.copilot-quick-actions');
+            if (qa) qa.style.display = '';
+            copilotInput.value = '';
+            copilotInput.focus();
+        });
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function safeHref(raw) {
+        const cleaned = String(raw || '').replace(/&amp;/g, '&').trim();
+        if (/^(https?:\/\/|mailto:|\/)/i.test(cleaned)) {
+            return escapeHtml(cleaned);
+        }
+        return '#';
+    }
+
+    // Safe Markdown -> HTML: escape all raw HTML outside code blocks first.
     function parseMarkdown(text) {
         const codeBlocks = [];
         const inlineCode = [];
-        const OPEN = '\uE000', CLOSE = '\uE001'; // private-use sentinels
+        const OPEN = '\uE000', CLOSE = '\uE001';
 
-        let src = text.replace(/```[ \t]*[\w+-]*\n?([\s\S]*?)```/g, (m, code) => {
+        let src = String(text || '').replace(/```[ \t]*[\w+-]*\n?([\s\S]*?)```/g, (m, code) => {
             const i = codeBlocks.length;
             codeBlocks.push('<div class="copilot-code-wrap"><pre class="copilot-code"><code>' + escapeHtml(code.replace(/\n+$/, '')) + '</code></pre></div>');
             return OPEN + 'B' + i + CLOSE;
@@ -89,11 +117,15 @@ document.addEventListener('DOMContentLoaded', () => {
             return OPEN + 'I' + i + CLOSE;
         });
 
+        // Escape any raw HTML in prose before applying markdown transforms.
+        src = escapeHtml(src);
+
         const lines = src.split('\n');
         let html = '', inList = false, para = [];
         const flushPara = () => { if (para.length) { html += '<p>' + para.join('<br>') + '</p>'; para = []; } };
         const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
         const blockRe = new RegExp('^\\s*' + OPEN + 'B\\d+' + CLOSE + '\\s*$');
+
         for (const line of lines) {
             if (blockRe.test(line)) { flushPara(); closeList(); html += line.trim(); continue; }
             const li = line.match(/^\s*[-*]\s+(.*)$/);
@@ -106,26 +138,30 @@ document.addEventListener('DOMContentLoaded', () => {
         html = html
             .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
             .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-            .replace(/\[([^\]]*?)\]\(([^)]*?)\)/g, '<a href="$2" target="_blank" rel="noopener" style="color: var(--c-amber); text-decoration: underline;">$1</a>');
+            .replace(/\[([^\]]*?)\]\(([^()\s]+(?:\([^()\s]*\)[^()\s]*)*)\)/g, (_, label, href) => {
+                return `<a href="${safeHref(href)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-cyan); text-decoration: underline;">${label}</a>`;
+            });
 
         html = html.replace(new RegExp(OPEN + 'I(\\d+)' + CLOSE, 'g'), (m, i) => inlineCode[+i]);
         html = html.replace(new RegExp(OPEN + 'B(\\d+)' + CLOSE, 'g'), (m, i) => codeBlocks[+i]);
         return html;
     }
 
-    // --- Shared navigation handler ---
     function handleNavClick(btn) {
         const target = btn.getAttribute('data-target');
         if (!target) return;
 
         if (window.innerWidth <= 768) {
-            toggleChat();
+            setOpen(false);
         }
 
         const targetEl = document.querySelector(target);
         if (targetEl) {
-            if (typeof TeleportTransition !== 'undefined') {
+            const reduced = window.RM && typeof window.RM.reduced === 'function' && window.RM.reduced();
+            if (!reduced && typeof TeleportTransition !== 'undefined') {
                 TeleportTransition.go(target, window.lenis || null);
+            } else if (window.RM && typeof window.RM.scrollTo === 'function') {
+                window.RM.scrollTo(targetEl, { offset: window.RM.navOffset ? -window.RM.navOffset() : 0 });
             } else {
                 targetEl.scrollIntoView({ behavior: 'smooth' });
             }
@@ -151,7 +187,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // --- Copy buttons on code blocks ---
     function attachCopyButtons(container) {
         container.querySelectorAll('.copilot-code-wrap').forEach(wrap => {
             const btn = document.createElement('button');
@@ -160,12 +195,12 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.textContent = 'Copy';
             btn.addEventListener('click', () => {
                 const code = wrap.querySelector('code');
-                if (!code) return;
+                if (!code || !navigator.clipboard) return;
                 navigator.clipboard.writeText(code.textContent).then(() => {
                     btn.textContent = 'Copied';
                     btn.classList.add('copied');
                     setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
-                });
+                }).catch(() => {});
             });
             wrap.appendChild(btn);
         });
@@ -188,6 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (role === 'ai') {
             attachNavHandlers(msgDiv);
         }
+        return msgDiv;
     }
 
     function scrollToBottom() {
@@ -197,13 +233,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function sendMessage(content) {
-        if (!content.trim()) return;
+        const trimmed = String(content || '').trim();
+        if (!trimmed || isSending) return;
 
-        addMessage('user', content);
-        chatHistory.push({ role: 'user', content: content });
+        isSending = true;
+        copilotSend.disabled = true;
+
+        addMessage('user', trimmed);
+        chatHistory.push({ role: 'user', content: trimmed });
 
         copilotInput.value = '';
-        typingIndicator.classList.add('active');
+        if (typingIndicator) typingIndicator.classList.add('active');
         scrollToBottom();
 
         try {
@@ -214,46 +254,44 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             const data = await response.json();
-
-            typingIndicator.classList.remove('active');
+            if (typingIndicator) typingIndicator.classList.remove('active');
 
             if (data.success) {
-                addMessage('ai', data.response);
-                chatHistory.push({ role: 'ai', content: data.response });
+                const msgDiv = addMessage('ai', data.response);
+                chatHistory.push({ role: 'model', content: data.response });
 
-                if (Array.isArray(data.actions) && data.actions.length > 0) {
-                    const lastMsg = copilotBody.querySelector('.copilot-msg.ai:last-of-type');
-                    if (lastMsg) {
-                        data.actions.forEach(action => {
-                            if (action.type !== 'navigate' || !action.target) return;
-                            const btn = document.createElement('button');
-                            btn.type = 'button';
-                            btn.className = 'copilot-action';
-                            btn.setAttribute('data-action', 'navigate');
-                            btn.setAttribute('data-target', action.target);
-                            btn.textContent = action.label || 'Go';
-                            lastMsg.appendChild(document.createElement('br'));
-                            lastMsg.appendChild(btn);
-                        });
-                        attachNavHandlers(lastMsg);
-                    }
+                if (Array.isArray(data.actions) && data.actions.length > 0 && msgDiv) {
+                    data.actions.forEach(action => {
+                        if (action.type !== 'navigate' || !action.target) return;
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'copilot-action';
+                        btn.setAttribute('data-action', 'navigate');
+                        btn.setAttribute('data-target', action.target);
+                        btn.textContent = action.label || 'Go';
+                        msgDiv.appendChild(document.createElement('br'));
+                        msgDiv.appendChild(btn);
+                    });
+                    attachNavHandlers(msgDiv);
                 }
             } else {
-                addMessage('ai', `*Error: ${data.error}*`);
+                const errText = data.error || data.message || 'Unable to process that right now.';
+                addMessage('ai', `*${errText}*`);
             }
         } catch (err) {
-            console.error('Chat API Error:', err);
-            typingIndicator.classList.remove('active');
+            if (typingIndicator) typingIndicator.classList.remove('active');
             addMessage('ai', '*I am having trouble connecting right now. Please try again later.*');
+        } finally {
+            isSending = false;
+            copilotSend.disabled = false;
         }
     }
 
     copilotSend.addEventListener('click', () => { sendMessage(copilotInput.value); });
-    copilotInput.addEventListener('keypress', (e) => {
+    copilotInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') sendMessage(copilotInput.value);
     });
 
-    // Quick Actions
     document.querySelectorAll('.copilot-quick-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const prompt = btn.getAttribute('data-prompt');
@@ -265,7 +303,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // --- Mobile keyboard: keep input visible ---
     if (window.visualViewport) {
         visualViewport.addEventListener('resize', () => {
             if (window.innerWidth <= 768 && isOpen) {

@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Flask & API tests
+        run: python -m unittest discover -s tests -v
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Syntax-check JavaScript & run Copilot XSS regression test
+        run: |
+          for f in static/js/*.js static/cv/*.js; do node --check "$f"; done
+          node -e '
+            const fs = require("fs");
+            const code = fs.readFileSync("static/js/copilot.js", "utf8");
+            const fnMatch = code.match(/function escapeHtml[\s\S]*?return html;\s*\}/);
+            const { parseMarkdown } = new Function(fnMatch[0] + "; return { parseMarkdown, safeHref };")();
+            const out = parseMarkdown("Hi <img src=x onerror=alert(1)> [bad](javascript:alert(1)) [ok](https://github.com) `<script>1</script>`");
+            if (out.includes("<img") || out.includes("javascript:") || out.includes("<script>") || out.includes("bad</a>)")) {
+              console.error("XSS test failed:", out);
+              process.exit(1);
+            }
+            console.log("XSS check passed:", out);
+          '

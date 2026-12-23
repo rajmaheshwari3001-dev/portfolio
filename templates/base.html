@@ -12,7 +12,6 @@
     <link rel="canonical" href="{{ canonical_url() }}">
 
     {% set og_image = absolute_url(url_for('static', filename='images/og-card.png')) %}
-    <!-- Social metadata reuses the title/description blocks so it cannot drift. -->
     <meta property="og:title" content="{{ self.title() }}">
     <meta property="og:description" content="{{ self.meta_description() }}">
     <meta property="og:type" content="website">
@@ -31,28 +30,26 @@
     <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
 
-    <!-- Google Fonts: one combined request. Inter is the body face, Space Grotesk the display face. -->
+    <!-- Preconnect for external resources -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Cascade: tokens -> legacy base -> cinematic art direction -> component layers.
-         cinematic.css deliberately overrides style.css, so order matters. -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ build_version }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ build_version }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/cinematic.css') }}?v={{ build_version }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/copilot.css') }}?v={{ build_version }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/teleport.css') }}?v={{ build_version }}">
-    <link rel="prefetch" href="/cv_raw">
-
-    <!-- Preconnect for external resources -->
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
 
-    <!-- Capability probe: runs before first paint so the CSS contracts hold.
-         No `.js` class means scroll reveals stay visible for no-JS visitors. -->
-    <script>
+    <!-- Fonts & Icons (single pinned regular stylesheet eliminates runtime multi-weight JS injection) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+
+    <!-- Cascade: tokens -> legacy base -> cinematic art direction -> component layers. -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v={{ asset_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ asset_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cinematic.css') }}?v={{ asset_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/copilot.css') }}?v={{ asset_version }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/teleport.css') }}?v={{ asset_version }}">
+
+    <!-- Capability probe: runs before first paint so the CSS contracts hold. -->
+    <script nonce="{{ csp_nonce() }}">
     (function () {
         var h = document.documentElement;
         h.classList.add('js');
@@ -81,20 +78,17 @@
     })();
     </script>
 
-    <!-- Libraries: Three.js (atmosphere), Phosphor (icons), GSAP (reveal), Swup (routing),
-         Lenis (scroll). All deferred — order is preserved among deferred scripts, so the
-         runtime below still sees them. Chart.js loads only where it is used. -->
-    <script defer src="https://unpkg.com/swup@4"></script>
+    <!-- Libraries (version-pinned for deterministic loads without 302 redirects) -->
+    <script defer src="https://unpkg.com/swup@4.8.2/dist/Swup.umd.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script defer src="https://unpkg.com/@phosphor-icons/web"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
     {% if request.endpoint in ['dashboard', 'activity'] %}
-    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     {% endif %}
 
-    <script type="application/ld+json">
+    <script type="application/ld+json" nonce="{{ csp_nonce() }}">
     {
       "@context": "https://schema.org",
       "@graph": [
@@ -138,11 +132,11 @@
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
+    <div id="scroll-progress" aria-hidden="true"></div>
 
     <div id="smooth-wrapper">
 
-    <!-- Atmosphere. .aurora stays invisible while WebGL is healthy and becomes
-         the designed fallback when it is not — the visitor never sees a failure. -->
+    <!-- Atmosphere fallback when WebGL is disabled -->
     <div class="aurora" aria-hidden="true"></div>
 
     <!-- Cinematic Loader -->
@@ -160,8 +154,11 @@
 
     <!-- Mobile Top Nav -->
     <nav id="mobile-nav" aria-label="Brand and social profiles">
-        <div class="logo">RM<span>.</span></div>
+        <a href="{{ url_for('index') }}" class="logo" aria-label="Home">RM<span>.</span></a>
         <div class="mobile-top-socials">
+            <button type="button" class="mobile-icon-btn" id="cmdk-mobile-trigger" aria-label="Open quick search">
+                <i aria-hidden="true" class="ph ph-magnifying-glass"></i>
+            </button>
             <a href="{{ config.github_url }}" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i aria-hidden="true" class="ph ph-github-logo"></i></a>
             <a href="{{ config.linkedin_url }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i aria-hidden="true" class="ph ph-linkedin-logo"></i></a>
         </div>
@@ -174,6 +171,10 @@
             <i aria-hidden="true" class="ph ph-house"></i>
             <span class="bottom-nav-label">HOME</span>
         </a>
+        <a href="{{ url_for('projects') }}" class="bottom-nav-link {% if request.endpoint == 'projects' %}active{% endif %}" aria-label="Work">
+            <i aria-hidden="true" class="ph ph-briefcase"></i>
+            <span class="bottom-nav-label">WORK</span>
+        </a>
         <a href="{{ url_for('activity') }}" class="bottom-nav-link {% if request.endpoint == 'activity' %}active{% endif %}" aria-label="Activity">
             <i aria-hidden="true" class="ph ph-activity"></i>
             <span class="bottom-nav-label">ACTIVITY</span>
@@ -181,10 +182,6 @@
         <a href="{{ url_for('dashboard') }}" class="bottom-nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" aria-label="Dashboard stats">
             <i aria-hidden="true" class="ph ph-chart-pie-slice"></i>
             <span class="bottom-nav-label">STATS</span>
-        </a>
-        <a href="{{ url_for('projects') }}" class="bottom-nav-link {% if request.endpoint == 'projects' %}active{% endif %}" aria-label="Work">
-            <i aria-hidden="true" class="ph ph-briefcase"></i>
-            <span class="bottom-nav-label">WORK</span>
         </a>
         <a href="{{ url_for('contact') }}" class="bottom-nav-link {% if request.endpoint == 'contact' %}active{% endif %}" aria-label="Contact">
             <i aria-hidden="true" class="ph ph-envelope"></i>
@@ -198,18 +195,18 @@
 
     <!-- Fixed Desktop Top Nav -->
     <nav id="desktop-top-nav" aria-label="Primary">
-        <div class="nav-logo">RM<span>.</span></div>
+        <a href="{{ url_for('index') }}" class="nav-logo" aria-label="Raj Maheshwari Home">RM<span>.</span></a>
         <div class="nav-right">
             <ul class="top-nav-links">
                 <li><a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"><i aria-hidden="true" class="ph ph-house"></i> HOME</a></li>
-                <li><a href="{{ url_for('resume') }}" class="nav-link {% if request.endpoint == 'resume' %}active{% endif %}"><i aria-hidden="true" class="ph ph-file-pdf"></i> RESUME</a></li>
                 <li><a href="{{ url_for('projects') }}" class="nav-link {% if request.endpoint == 'projects' %}active{% endif %}"><i aria-hidden="true" class="ph ph-briefcase"></i> WORK</a></li>
                 <li><a href="{{ url_for('skills') }}" class="nav-link {% if request.endpoint == 'skills' %}active{% endif %}"><i aria-hidden="true" class="ph ph-lightning"></i> SKILLS</a></li>
                 <li><a href="{{ url_for('activity') }}" class="nav-link {% if request.endpoint == 'activity' %}active{% endif %}"><i aria-hidden="true" class="ph ph-activity"></i> ACTIVITY</a></li>
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"><i aria-hidden="true" class="ph ph-chart-pie-slice"></i> STATS</a></li>
                 <li><a href="{{ url_for('journey') }}" class="nav-link {% if request.endpoint == 'journey' %}active{% endif %}"><i aria-hidden="true" class="ph ph-map-trifold"></i> JOURNEY</a></li>
+                <li><a href="{{ url_for('resume') }}" class="nav-link {% if request.endpoint == 'resume' %}active{% endif %}"><i aria-hidden="true" class="ph ph-file-pdf"></i> RESUME</a></li>
                 <li><a href="{{ url_for('contact') }}" class="nav-link {% if request.endpoint == 'contact' %}active{% endif %}"><i aria-hidden="true" class="ph ph-envelope"></i> CONTACT</a></li>
             </ul>
-            <!-- Keyboard shortcut alone is not discoverable; this is the visible path. -->
             <button type="button" class="cmdk-hint-bar" id="cmdk-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="cmdk-overlay">
                 <i aria-hidden="true" class="ph ph-magnifying-glass"></i>
                 <span>Search</span>
@@ -217,17 +214,34 @@
             </button>
         </div>
     </nav>
-    
+
     <!-- Main Scrolling Content -->
     <div id="main-content" tabindex="-1">
         <main id="swup" class="transition-fade">
             {% block content %}{% endblock %}
         </main>
     </div>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <div>
+                <span class="footer-title">{{ config.name }}</span>
+                <span class="text-muted text-sm" style="margin-left: 12px;">v{{ build_version }} ({{ build_date }})</span>
+            </div>
+            <div class="site-footer-links">
+                <a href="{{ url_for('projects') }}">Work</a>
+                <a href="{{ url_for('skills') }}">Skills</a>
+                <a href="{{ url_for('dashboard') }}">Analytics</a>
+                <a href="{{ url_for('resume') }}">Resume</a>
+                <a href="{{ url_for('contact') }}">Contact</a>
+                <a href="{{ config.github_url }}" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a href="{{ config.linkedin_url }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            </div>
+        </div>
+    </footer>
     </div><!-- /smooth-wrapper -->
 
-    <!-- Command palette. Server-rendered against the §19 CSS contract and left
-         hidden; features.js fills the listbox and owns the open state. -->
+    <!-- Command palette -->
     <div class="cmdk-overlay" id="cmdk-overlay" role="dialog" aria-modal="true" aria-label="Search pages, sections and actions">
         <div class="cmdk-panel">
             <div class="cmdk-input-wrap">
@@ -248,19 +262,17 @@
         </div>
     </div>
 
-    <!-- Runtime. Order is the dependency order: capabilities first, then the
-         scroll engine, then the modules that animate, route and render.
-         router.js boots the page lifecycle once every module is defined. -->
-    <script defer src="{{ url_for('static', filename='js/three-scene.js') }}?v={{ build_version }}"></script>
-    <script defer src="{{ url_for('static', filename='js/teleportEngine.js') }}?v={{ build_version }}"></script>
-    <script defer src="{{ url_for('static', filename='js/core.js') }}?v={{ build_version }}"></script>
-    <script defer src="{{ url_for('static', filename='js/scroll.js') }}?v={{ build_version }}"></script>
-    <script defer src="{{ url_for('static', filename='js/motion.js') }}?v={{ build_version }}"></script>
-    <script defer src="{{ url_for('static', filename='js/hero.js') }}?v={{ build_version }}"></script>
-    <script defer src="{{ url_for('static', filename='js/router.js') }}?v={{ build_version }}"></script>
-    <script defer src="{{ url_for('static', filename='js/data.js') }}?v={{ build_version }}"></script>
-    <script defer src="{{ url_for('static', filename='js/features.js') }}?v={{ build_version }}"></script>
-    <script defer src="{{ url_for('static', filename='js/copilot.js') }}?v={{ build_version }}"></script>
+    <!-- Runtime -->
+    <script defer src="{{ url_for('static', filename='js/three-scene.js') }}?v={{ asset_version }}"></script>
+    <script defer src="{{ url_for('static', filename='js/teleportEngine.js') }}?v={{ asset_version }}"></script>
+    <script defer src="{{ url_for('static', filename='js/core.js') }}?v={{ asset_version }}"></script>
+    <script defer src="{{ url_for('static', filename='js/scroll.js') }}?v={{ asset_version }}"></script>
+    <script defer src="{{ url_for('static', filename='js/motion.js') }}?v={{ asset_version }}"></script>
+    <script defer src="{{ url_for('static', filename='js/hero.js') }}?v={{ asset_version }}"></script>
+    <script defer src="{{ url_for('static', filename='js/router.js') }}?v={{ asset_version }}"></script>
+    <script defer src="{{ url_for('static', filename='js/data.js') }}?v={{ asset_version }}"></script>
+    <script defer src="{{ url_for('static', filename='js/features.js') }}?v={{ asset_version }}"></script>
+    <script defer src="{{ url_for('static', filename='js/copilot.js') }}?v={{ asset_version }}"></script>
 
     <!-- Portfolio Copilot AI Orb -->
     <div class="copilot-orb-container" id="copilot-orb-container">
@@ -268,7 +280,7 @@
         <button class="copilot-orb hover-glow glow-blue" id="copilot-orb" aria-label="Open Portfolio Copilot Chat" aria-haspopup="dialog" aria-expanded="false" aria-controls="copilot-window">
             <div class="orb-core"></div>
             <div class="orb-ring"></div>
-            <i aria-hidden="true" class="ph ph-brain" aria-hidden="true"></i>
+            <i aria-hidden="true" class="ph ph-brain"></i>
         </button>
     </div>
 
@@ -284,7 +296,7 @@
                     <i aria-hidden="true" class="ph ph-arrows-clockwise"></i>
                 </button>
                 <button class="copilot-close" id="copilot-close" aria-label="Close Chat Window">
-                    <i aria-hidden="true" class="ph ph-x" aria-hidden="true"></i>
+                    <i aria-hidden="true" class="ph ph-x"></i>
                 </button>
             </div>
         </div>
@@ -311,7 +323,7 @@
             <label for="copilot-input" class="visually-hidden">Ask a question</label>
             <input type="text" id="copilot-input" class="copilot-input" placeholder="Ask me anything..." aria-label="Type your question for the AI assistant" autocomplete="off">
             <button class="copilot-send" id="copilot-send" aria-label="Send message">
-                <i aria-hidden="true" class="ph ph-paper-plane-right" aria-hidden="true"></i>
+                <i aria-hidden="true" class="ph ph-paper-plane-right"></i>
             </button>
         </div>
     </div>

@@ -52,7 +52,7 @@ graph TD
     A[Three.js Frontend WebGL Client]:::client
     F[Portfolio Copilot UI]:::client
     B[Flask API Application]:::backend
-    C((In-Memory Cache Layer TTL 30m)):::cache
+    C((Cache Layer TTL 30m / Redis Optional)):::cache
     D[GitHub REST API]:::external
     E[LeetCode GraphQL API]:::external
     G[Google Gemini LLM]:::ai
@@ -79,7 +79,8 @@ graph TD
 - **⚡ Fully Functional Terminal:** A complete UNIX-style terminal emulator with command history (arrow keys), multiple commands (help, whoami, skills, ls, cat, clear), and seamless navigation integration. The terminal executes commands instantly and provides rich, formatted output.
 - **⚙️ Generative WebGL Architecture:** Features a stunning, fluid particle wave background rendered with Three.js that reacts dynamically to mouse and scroll physics, simulating liquid obsidian and gold.
 - **📱 Tech Luxury UI & Fluid Typography:** Utilizes mathematical `clamp()` functions to ensure typography acts like water—scaling perfectly on every device. Fully optimized for a mobile-first premium experience.
-- **⚡ Intelligent API Caching:** To prevent hitting the severe rate limits of the LeetCode and GitHub APIs, the Flask backend implements a custom Time-To-Live (TTL) cache. It safely stores the fetched payloads for 30 minutes, ensuring ultra-fast load times.
+- **⚡ Intelligent API Caching & Shared KV Support:** To prevent hitting the rate limits of the LeetCode and GitHub APIs, the Flask backend implements a thread-safe Time-To-Live (TTL) cache (`CACHE_TTL_SECONDS`, default `1800`s / 30 minutes) with optional Upstash Redis REST support (`UPSTASH_REDIS_REST_URL`) for shared cross-instance caching and rate limiting in serverless environments. When `UPSTASH_REDIS_REST_URL` is unset, caching and rate limiting fall back to process-local memory.
+- **🔒 Hardened Security Posture:** Content Security Policy (with per-request script nonces), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, sanitized Markdown rendering in Portfolio Copilot, 64 KB JSON payload caps, and a validated `/api/contact` endpoint with honeypot spam protection.
 - **🔍 SEO & Accessibility Foundation:** Semantic HTML with proper heading hierarchy, ARIA labels for interactive elements, keyboard-navigable interface, screen-reader friendly markup, and SEO-optimized meta tags with Schema.org structured data.
 - **🌗 Seamless Dark/Light Engine:** Real-time CSS variable toggling combined with persistent `localStorage` saving, dynamically altering colors and glassmorphic card densities without a page refresh.
 
@@ -149,7 +150,7 @@ export GITHUB_TOKEN="your_token_here"
 ```bash
 python app.py
 ```
-*The API and Frontend will now be served at [http://localhost:5000](http://localhost:5000).*
+*The API and Frontend will now be served at [http://localhost:5002](http://localhost:5002) (override via `PORT`; enable local hot-reload with `FLASK_DEBUG=true`).*
 </details>
 
 ## 📁 Repository Map
@@ -169,20 +170,22 @@ portfolio/
 │   ├── js/                # Modular JavaScript
 │   │   ├── core.js        # Core utilities and DOM helpers
 │   │   ├── data.js        # API fetching and Chart.js visualizations
-│   │   ├── features.js    # Terminal, command palette, copilot
-│   │   ├── hero.js        # Hero section animations
-│   │   ├── motion.js      # GSAP scroll animations
+│   │   ├── features.js    # Terminal, command palette, filters, contact form
+│   │   ├── hero.js        # Hero section animations & lazy video gate
+│   │   ├── motion.js      # Scroll reveals and parallax
 │   │   ├── router.js      # Swup page transitions
 │   │   ├── scroll.js      # Lenis smooth scrolling
+│   │   ├── teleportEngine.js # Procedural lightning teleport transitions
 │   │   └── three-scene.js # WebGL particle background
 │   └── images/            # Favicons and OG images
 ├── templates/             # Flask Jinja2 HTML templates
-│   ├── base.html         # Base template with all assets
-│   ├── index.html        # Home page
-│   ├── activity.html     # GitHub + LeetCode live data
-│   ├── dashboard.html    # Analytics dashboard
-│   ├── projects.html     # Projects with terminal
+│   ├── base.html          # Base template with all assets
+│   ├── index.html         # Home page
+│   ├── activity.html      # GitHub + LeetCode live data
+│   ├── dashboard.html     # Analytics dashboard
+│   ├── projects.html      # Projects with filters & terminal
 │   └── ...
+├── tests/                 # Automated Flask API, security, and XSS tests
 ├── app.py                 # Main Flask application & Caching Router
 ├── config.py              # Application configurations & secrets mapping
 ├── portfolio_data.json    # Structured Knowledge Base for Portfolio Copilot
