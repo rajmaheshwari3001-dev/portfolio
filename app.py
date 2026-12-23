@@ -46,14 +46,27 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = int(os.environ.get("STATIC_MAX_AGE_SEC
 if not GITHUB_TOKEN:
     log.info("GITHUB_TOKEN not set; GitHub API will use unauthenticated public limits.")
 
-# Thread-safe TTL cache (30 minutes by default via CACHE_TTL_SECONDS), backed
+# Thread-safe TTL cache (120 seconds by default via CACHE_TTL_SECONDS), backed
 # optionally by Upstash Redis REST when UPSTASH_REDIS_REST_URL is configured.
 _cache_lock = threading.Lock()
 cache = {
     "github": {"data": None, "timestamp": None},
     "leetcode": {"data": None, "timestamp": None},
 }
+_last_force_refresh = {"github": 0.0, "leetcode": 0.0}
 CACHE_TTL = CACHE_TTL_SECONDS
+
+
+def _can_force_refresh(key):
+    force = request.args.get("refresh") in ("1", "true", "yes")
+    if not force:
+        return False
+    now_ts = datetime.datetime.now().timestamp()
+    with _cache_lock:
+        if now_ts - _last_force_refresh.get(key, 0.0) < 15.0:
+            return False
+        _last_force_refresh[key] = now_ts
+    return True
 
 
 def _kv_cmd(args):
@@ -258,17 +271,19 @@ def cv_raw():
 
 @app.route("/api/activity/github")
 def github_api():
-    if is_cache_valid("github"):
+    force = _can_force_refresh("github")
+    if not force and is_cache_valid("github"):
         with _cache_lock:
             cached_data = cache["github"]["data"]
         return jsonify(api_envelope(cached_data, cached=True, key="github"))
 
-    shared_data, shared_ts = _get_shared_cache("github")
-    if shared_data:
-        envelope = api_envelope(shared_data, cached=True, key="github")
-        if shared_ts:
-            envelope["updated_at"] = shared_ts
-        return jsonify(envelope)
+    if not force:
+        shared_data, shared_ts = _get_shared_cache("github")
+        if shared_data:
+            envelope = api_envelope(shared_data, cached=True, key="github")
+            if shared_ts:
+                envelope["updated_at"] = shared_ts
+            return jsonify(envelope)
 
     try:
         profile_res, activity_res, repos_res = get_github_bundle(PROFILE_CONFIG["github_username"])
@@ -313,17 +328,19 @@ def github_api():
 
 @app.route("/api/activity/leetcode")
 def leetcode_api():
-    if is_cache_valid("leetcode"):
+    force = _can_force_refresh("leetcode")
+    if not force and is_cache_valid("leetcode"):
         with _cache_lock:
             cached_data = cache["leetcode"]["data"]
         return jsonify(api_envelope(cached_data, cached=True, key="leetcode"))
 
-    shared_data, shared_ts = _get_shared_cache("leetcode")
-    if shared_data:
-        envelope = api_envelope(shared_data, cached=True, key="leetcode")
-        if shared_ts:
-            envelope["updated_at"] = shared_ts
-        return jsonify(envelope)
+    if not force:
+        shared_data, shared_ts = _get_shared_cache("leetcode")
+        if shared_data:
+            envelope = api_envelope(shared_data, cached=True, key="leetcode")
+            if shared_ts:
+                envelope["updated_at"] = shared_ts
+            return jsonify(envelope)
 
     try:
         raw = get_leetcode_profile(PROFILE_CONFIG["leetcode_username"])
@@ -859,8 +876,9 @@ def status_api():
             "copilot": "online",
             "llm": llm_state,
             "engine": engine,
-            "github": "cached" if is_cache_valid("github") else "unknown",
-            "leetcode": "cached" if is_cache_valid("leetcode") else "unknown",
+            "github": "live" if is_cache_valid("github") else "ready",
+            "leetcode": "live" if is_cache_valid("leetcode") else "ready",
+            "cache_ttl_seconds": CACHE_TTL,
             "build": f"v{BUILD_VERSION} ({BUILD_DATE})",
         },
     })

@@ -65,8 +65,9 @@ CHAT_MAX_MESSAGES = int(os.environ.get("CHAT_MAX_MESSAGES", "24"))
 CHAT_MAX_MESSAGE_CHARS = int(os.environ.get("CHAT_MAX_MESSAGE_CHARS", "2000"))
 CHAT_TIMEOUT_SECONDS = float(os.environ.get("CHAT_TIMEOUT_SECONDS", "10"))
 
-# Cache upstream GitHub / LeetCode responses for 30 minutes (1800s) by default.
-CACHE_TTL_SECONDS = int(os.environ.get("CACHE_TTL_SECONDS", "1800"))
+# Cache upstream GitHub / LeetCode responses for 120 seconds (2 minutes) by default
+# so stats stay genuinely fresh while protecting upstream API rate limits.
+CACHE_TTL_SECONDS = int(os.environ.get("CACHE_TTL_SECONDS", "120"))
 
 # Optional shared Upstash Redis REST store for cross-instance rate limiting & caching
 # on serverless hosts (falls back cleanly to process-local memory when unset).

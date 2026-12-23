@@ -23,7 +23,7 @@
     /* -- Text ------------------------------------------------------------- */
     --text-primary:   #F4F5F7;
     --text-secondary: #B4BBC4;
-    --text-meta:      #7C8794;
+    --text-meta:      #8E99A8;
     --text-inverse:   #07090C;
     --text-disabled:  #525C68;
 
@@ -92,14 +92,14 @@
     --space-9:  96px;
     --space-10: 128px;
     --space-11: 160px;
-    /* Section rhythm: silence between scenes is part of the design. */
-    --section-gap: clamp(96px, 12vw, 180px);
-    --block-gap:   clamp(48px, 6vw, 96px);
+    /* Section rhythm: balanced architectural cadence without dead voids. */
+    --section-gap: clamp(44px, 5vw, 80px);
+    --block-gap:   clamp(28px, 3.5vw, 48px);
 
     /* -- Layout ----------------------------------------------------------- */
-    --content-max:  1320px;
+    --content-max:  min(1480px, 92vw);
     --content-narrow: 760px;
-    --gutter:       clamp(20px, 5vw, 64px);
+    --gutter:       clamp(18px, 3vw, 44px);
     --nav-height:   72px;
     --nav-height-mobile: 60px;
     --bottom-nav-height: 64px;

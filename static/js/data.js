@@ -990,10 +990,22 @@
         renderActivityStamp();
     }
 
+    function bindSyncButtons() {
+        RM.$$('[data-refresh-source]').forEach(function (btn) {
+            RM.on(S, btn, 'click', function () {
+                var src = btn.getAttribute('data-refresh-source');
+                btn.classList.add('is-syncing');
+                if (src === 'github') loadGithub(true);
+                else if (src === 'leetcode') loadLeetcode(true);
+                RM.after(S, function () { btn.classList.remove('is-syncing'); }, 900);
+            });
+        });
+    }
+
     /* ----------------------------------------------------------------------
        Loaders
        ---------------------------------------------------------------------- */
-    function loadGithub() {
+    function loadGithub(force) {
         var onActivity = !!RM.$('#gh-repo-list');
         var onDashboard = !!RM.$('#bokeh-gh-repos');
         var homeRepos = RM.$('#about-gh-repos');
@@ -1006,7 +1018,8 @@
             setBadge('github', 'loading');
         }
 
-        RM.getJSON(GH_ENDPOINT, FETCH_TIMEOUT).then(function (payload) {
+        var url = force ? GH_ENDPOINT + '?refresh=1' : GH_ENDPOINT;
+        RM.getJSON(url, FETCH_TIMEOUT).then(function (payload) {
             var result = readEnvelope(payload, 'GitHub data could not be read.');
             recordFetch('github', result);
 
@@ -1015,12 +1028,12 @@
                 if (heroGhPill) RM.txt(heroGhPill, '—');
                 if (onActivity) {
                     ['gh-profile', 'gh-langs', 'gh-repos', 'gh-stream'].forEach(function (key) {
-                        notice(key, 'error', 'GITHUB OFFLINE', result.message, result.code, { label: 'RETRY', onClick: loadGithub });
+                        notice(key, 'error', 'GITHUB OFFLINE', result.message, result.code, { label: 'RETRY', onClick: function () { loadGithub(true); } });
                     });
                 }
                 if (onDashboard) {
                     ['dash-langs', 'dash-activity'].forEach(function (key) {
-                        notice(key, 'error', 'GITHUB OFFLINE', result.message, result.code, { label: 'RETRY', onClick: loadGithub });
+                        notice(key, 'error', 'GITHUB OFFLINE', result.message, result.code, { label: 'RETRY', onClick: function () { loadGithub(true); } });
                     });
                 }
                 return;
@@ -1028,7 +1041,7 @@
 
             var partial = result.data.partial_errors || [];
             var isPartial = result.data.status === 'partial' && partial.length > 0;
-            var badgeState = result.state === 'stale' ? 'stale' : (isPartial ? 'partial' : (result.cached ? 'cached' : 'success'));
+            var badgeState = result.state === 'stale' ? 'stale' : (isPartial ? 'partial' : 'success');
             setBadge('github', badgeState);
 
             if (result.data.profile && hasCount(result.data.profile.public_repos)) {
@@ -1088,7 +1101,7 @@
         });
     }
 
-    function loadLeetcode() {
+    function loadLeetcode(force) {
         var onActivity = !!RM.$('#lc-total');
         var onDashboard = !!RM.$('#bokeh-lc-stats');
         var homeLc = RM.$('#about-lc-count');
@@ -1101,7 +1114,8 @@
             setBadge('leetcode', 'loading');
         }
 
-        RM.getJSON(LC_ENDPOINT, FETCH_TIMEOUT).then(function (payload) {
+        var url = force ? LC_ENDPOINT + '?refresh=1' : LC_ENDPOINT;
+        RM.getJSON(url, FETCH_TIMEOUT).then(function (payload) {
             var result = readEnvelope(payload, 'LeetCode data could not be read.');
             recordFetch('leetcode', result);
 
@@ -1111,12 +1125,12 @@
                 var keys = onActivity ? ['lc-overview', 'lc-bento', 'lc-heatmap'] : [];
                 if (onDashboard) keys.push('dash-leetcode');
                 keys.forEach(function (key) {
-                    notice(key, 'error', 'LEETCODE OFFLINE', result.message, result.code, { label: 'RETRY', onClick: loadLeetcode });
+                    notice(key, 'error', 'LEETCODE OFFLINE', result.message, result.code, { label: 'RETRY', onClick: function () { loadLeetcode(true); } });
                 });
                 return;
             }
 
-            setBadge('leetcode', result.state === 'stale' ? 'stale' : (result.cached ? 'cached' : 'success'));
+            setBadge('leetcode', result.state === 'stale' ? 'stale' : 'success');
 
             if (result.data.statistics && hasCount(result.data.statistics.total)) {
                 if (homeLc) updateHomeCounter('#about-lc-count', result.data.statistics.total);
@@ -1161,6 +1175,7 @@
         dashState = { ghData: null, ghMode: 'languages', lcData: null, lcMode: 'difficulty' };
         if (typeof window.Chart !== 'undefined') applyChartDefaults(window.Chart);
         bindDashboardTabs();
+        bindSyncButtons();
         startHeartbeat();
         loadGithub();
         loadLeetcode();

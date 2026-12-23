@@ -17,8 +17,13 @@
         <div class="signal-section scroll-fade-up">
             <div class="signal-header">
                 <h3 class="section-title">GITHUB <span class="live-badge" data-badge="github" data-state="loading">SYNCING</span></h3>
-                <a href="https://github.com/{{ config.github_username }}" target="_blank" rel="noopener noreferrer"
-                   class="view-btn" data-external>VIEW PROFILE</a>
+                <div class="signal-actions">
+                    <button type="button" class="view-btn sync-btn" data-refresh-source="github" aria-label="Refresh GitHub telemetry">
+                        <i aria-hidden="true" class="ph ph-arrows-clockwise"></i> SYNC
+                    </button>
+                    <a href="https://github.com/{{ config.github_username }}" target="_blank" rel="noopener noreferrer"
+                       class="view-btn" data-external>VIEW PROFILE</a>
+                </div>
             </div>
 
             <div class="gh-advanced-grid mt-12">
@@ -61,8 +66,13 @@
         <div class="signal-section mt-32 scroll-fade-up">
             <div class="signal-header">
                 <h3 class="section-title">HOW I SOLVE (LEETCODE) <span class="live-badge" data-badge="leetcode" data-state="loading">SYNCING</span></h3>
-                <a href="https://leetcode.com/u/{{ config.leetcode_username }}/" target="_blank" rel="noopener noreferrer"
-                   class="view-btn" data-external>VIEW PROFILE</a>
+                <div class="signal-actions">
+                    <button type="button" class="view-btn sync-btn" data-refresh-source="leetcode" aria-label="Refresh LeetCode telemetry">
+                        <i aria-hidden="true" class="ph ph-arrows-clockwise"></i> SYNC
+                    </button>
+                    <a href="https://leetcode.com/u/{{ config.leetcode_username }}/" target="_blank" rel="noopener noreferrer"
+                       class="view-btn" data-external>VIEW PROFILE</a>
+                </div>
             </div>
 
             <div class="lc-advanced-grid mt-12" data-state-region="lc-overview">

@@ -55,20 +55,20 @@
 
     function styleAxis(axis) {
         if (!axis) return;
-        axis.major_label_text_color = '#94A3B8';
-        axis.axis_label_text_color = '#B4BBC4';
+        axis.major_label_text_color = '#CBD5E1';
+        axis.axis_label_text_color = '#E2E8F0';
         axis.major_label_text_font = 'JetBrains Mono, monospace';
-        axis.major_label_text_font_size = '11px';
+        axis.major_label_text_font_size = '12px';
         axis.axis_label_text_font = 'JetBrains Mono, monospace';
-        axis.axis_label_text_font_size = '11px';
-        axis.axis_line_color = 'rgba(180, 187, 196, 0.18)';
-        axis.major_tick_line_color = 'rgba(180, 187, 196, 0.18)';
+        axis.axis_label_text_font_size = '12px';
+        axis.axis_line_color = 'rgba(203, 213, 225, 0.28)';
+        axis.major_tick_line_color = 'rgba(203, 213, 225, 0.28)';
         axis.minor_tick_line_color = null;
     }
 
     function styleGrid(grid) {
         if (!grid) return;
-        grid.grid_line_color = 'rgba(180, 187, 196, 0.08)';
+        grid.grid_line_color = 'rgba(180, 187, 196, 0.13)';
         grid.grid_line_dash = [4, 4];
     }
 
