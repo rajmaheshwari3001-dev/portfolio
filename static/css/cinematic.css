@@ -652,18 +652,20 @@ html.is-booted #loader { opacity: 0; visibility: hidden; pointer-events: none; }
     color: transparent;
     -webkit-text-fill-color: transparent;
 }
-/* Cool accents collapse into the aurora family; warm ones into champagne.
-   This is what removes the "seven colours competing" problem. */
+/* Unified editorial tonal hierarchy across secondary chapters: calm silver-ivory
+   for clarity, reserving Champagne Gold for hero focal statements. */
 .gradient-purple, .gradient-emerald, .gradient-rose, .gradient-silver, .gradient-obsidian {
-    background-image: var(--gradient-aurora);
+    background-image: linear-gradient(135deg, #F4F5F7 0%, #B4BBC4 65%, #62E6E8 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
     -webkit-text-fill-color: transparent;
 }
-.theme-light .gradient-emerald, .theme-light .gradient-silver, .theme-light .gradient-amber,
-.theme-light .gradient-gold, .theme-light .gradient-obsidian, .theme-light .gradient-rose,
-.theme-light .gradient-purple {
+.theme-light .gradient-emerald, .theme-light .gradient-silver, .theme-light .gradient-rose,
+.theme-light .gradient-purple, .theme-light .gradient-obsidian {
+    background-image: linear-gradient(135deg, #F4F5F7 0%, #CBD5E1 60%, #94A3B8 100%);
+}
+.theme-light .gradient-amber, .theme-light .gradient-gold {
     background-image: var(--gradient-champagne);
 }
 .text-outline {
@@ -2764,10 +2766,16 @@ html.is-transitioning.stuck .transition-sweep { display: none; }
     font-family: var(--font-mono), monospace !important;
 }
 .bokeh-frame .bk-toolbar {
-    background: rgba(13, 17, 23, 0.85) !important;
-    border: 1px solid var(--line-subtle) !important;
+    background: rgba(13, 17, 23, 0.72) !important;
+    border: 1px solid var(--line-hairline) !important;
     border-radius: var(--radius-s) !important;
     padding: 2px 4px !important;
+    opacity: 0.35;
+    transition: opacity var(--motion-fast) var(--ease-ui);
+}
+.dashboard-card:hover .bokeh-frame .bk-toolbar,
+.bokeh-frame:hover .bk-toolbar {
+    opacity: 0.96;
 }
 .bokeh-frame .bk-toolbar-button {
     color: var(--text-secondary) !important;

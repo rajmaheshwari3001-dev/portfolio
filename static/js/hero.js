@@ -9,37 +9,40 @@
     var RM = window.RM = window.RM || {};
 
     /* ----------------------------------------------------------------------
-       Boot sequence. Repeat visitors skip straight to the site.
+       Boot sequence. Fast, non-blocking reveal so counters & interactions start
+       immediately as the curtain lifts (~600ms first visit, instant repeat).
        ---------------------------------------------------------------------- */
-    var BOOT_LINES = ['INITIALIZING RAJ.M', 'AI / ML DEVELOPER', 'PYTHON', 'DATA', 'SYSTEM READY'];
+    var BOOT_LINES = ['RAJ.M // STUDIO', 'SYSTEM READY'];
 
     function boot() {
-        var root = document.documentElement;
         var loader = RM.$('#loader');
         var typing = RM.$('#loader-typing');
 
         var seen = false;
         try { seen = !!window.sessionStorage.getItem('hasLoadedBefore'); } catch (e) {}
 
+        function finishBoot() {
+            if (typeof RM.markBooted === 'function') RM.markBooted();
+            else document.documentElement.classList.add('is-booted');
+            try { window.sessionStorage.setItem('hasLoadedBefore', 'true'); } catch (e) {}
+        }
+
         if (!loader || seen || RM.reduced()) {
-            root.classList.add('is-booted');
+            finishBoot();
             return;
         }
 
         var i = 0;
         function nextLine() {
             if (i >= BOOT_LINES.length) {
-                RM.after('boot', function () {
-                    root.classList.add('is-booted');
-                    try { window.sessionStorage.setItem('hasLoadedBefore', 'true'); } catch (e) {}
-                }, 450);
+                RM.after('boot', finishBoot, 160);
                 return;
             }
             RM.txt(typing, BOOT_LINES[i]);
             i += 1;
-            RM.after('boot', nextLine, 560);
+            RM.after('boot', nextLine, 260);
         }
-        RM.after('boot', nextLine, 260);
+        RM.after('boot', nextLine, 80);
     }
 
     /* ----------------------------------------------------------------------

@@ -28,6 +28,20 @@
         return root.dataset.motion === 'reduced' || root.dataset.motion === 'off';
     };
 
+    var bootCallbacks = [];
+    RM.markBooted = function () {
+        root.classList.add('is-booted');
+        var q = bootCallbacks.splice(0, bootCallbacks.length);
+        for (var i = 0; i < q.length; i++) {
+            try { q[i](); } catch (e) {}
+        }
+    };
+    RM.whenBooted = function (fn) {
+        if (typeof fn !== 'function') return;
+        if (root.classList.contains('is-booted')) { fn(); return; }
+        bootCallbacks.push(fn);
+    };
+
     /* ----------------------------------------------------------------------
        Listener registry. Page swaps must not stack handlers: every listener
        bound through RM.on() belongs to a scope that router.js tears down.

@@ -342,7 +342,7 @@
             unskeleton(el);
             if (hasCount(pair[1])) {
                 el.setAttribute('data-target', String(num(pair[1])));
-                RM.animateValue(el, num(pair[1]), 2618, { from: 0, comma: true });
+                bootAnimate(el, num(pair[1]), 2618, { from: 0, comma: true });
             } else {
                 RM.txt(el, '—');
             }
@@ -484,6 +484,13 @@
         setBadge('leetcode', 'loading');
     }
 
+    function bootAnimate(el, target, duration, opts) {
+        if (!el) return;
+        var run = function () { RM.animateValue(el, target, duration, opts); };
+        if (typeof RM.whenBooted === 'function') RM.whenBooted(run);
+        else run();
+    }
+
     function setCounter(id, value, opts) {
         var el = RM.$(id);
         if (!el) return;
@@ -506,7 +513,7 @@
 
         if (typeof RM.animateValue === 'function') {
             var cfg = Object.assign({ from: startVal, comma: true }, opts || {});
-            RM.animateValue(el, target, 2618, cfg);
+            bootAnimate(el, target, 2618, cfg);
         } else {
             RM.txt(el, String(target));
         }
@@ -531,7 +538,7 @@
             var current = parseInt(String(el.textContent || '0').replace(/,/g, ''), 10) || 0;
             el.dataset.animated = 'true';
             if (typeof RM.animateValue === 'function') {
-                RM.animateValue(el, target, 2618, { from: current === target ? 0 : current, comma: true });
+                bootAnimate(el, target, 2618, { from: current === target ? 0 : current, comma: true });
             } else {
                 RM.txt(el, count(target));
             }
@@ -582,10 +589,10 @@
                 labels: ['Easy', 'Medium', 'Hard'],
                 datasets: [{
                     data: [easy, medium, hard],
-                    backgroundColor: ['#00FF88', '#FFD700', '#FF1744'],
+                    backgroundColor: ['#51D88A', '#D6AE68', '#E06C75'],
                     borderColor: rgba('#07090C', 1),
-                    borderWidth: 3,
-                    hoverOffset: 15,
+                    borderWidth: 2,
+                    hoverOffset: 8,
                     hoverBorderWidth: 0,
                     hoverBorderColor: rgba('#07090C', 0.5)
                 }]
@@ -629,7 +636,7 @@
         var rankEl = RM.$('#lc-rank');
         if (rankEl) {
             if (hasCount(data.ranking) && typeof RM.animateValue === 'function') {
-                RM.animateValue(rankEl, num(data.ranking), 2618, { from: 0, comma: true });
+                bootAnimate(rankEl, num(data.ranking), 2618, { from: 0, comma: true });
             } else {
                 RM.txt(rankEl, hasCount(data.ranking) ? count(data.ranking) : '—');
             }
@@ -638,7 +645,7 @@
         var accEl = RM.$('#lc-acceptance');
         if (accEl) {
             if (hasCount(data.acceptance_rate) && typeof RM.animateValue === 'function') {
-                RM.animateValue(accEl, num(data.acceptance_rate), 2400, { from: 0, decimals: 1, suffix: '%', comma: false });
+                bootAnimate(accEl, num(data.acceptance_rate), 2400, { from: 0, decimals: 1, suffix: '%', comma: false });
             } else {
                 RM.txt(accEl, hasCount(data.acceptance_rate) ? num(data.acceptance_rate).toFixed(1) + '%' : '—');
             }
@@ -647,7 +654,7 @@
         var subsEl = RM.$('#lc-total-subs');
         if (subsEl) {
             if (hasCount(data.total_submissions) && typeof RM.animateValue === 'function') {
-                RM.animateValue(subsEl, num(data.total_submissions), 2618, { from: 0, comma: true });
+                bootAnimate(subsEl, num(data.total_submissions), 2618, { from: 0, comma: true });
             } else {
                 RM.txt(subsEl, dash(data.total_submissions));
             }
@@ -1046,7 +1053,7 @@
 
             if (result.data.profile && hasCount(result.data.profile.public_repos)) {
                 if (homeRepos) updateHomeCounter('#about-gh-repos', result.data.profile.public_repos);
-                if (heroGhPill) RM.animateValue(heroGhPill, num(result.data.profile.public_repos), 2618, { from: 0, comma: true });
+                if (heroGhPill) bootAnimate(heroGhPill, num(result.data.profile.public_repos), 2618, { from: 0, comma: true });
             }
             if (onActivity) {
                 renderGithubProfile(result.data.profile || {});
@@ -1134,7 +1141,7 @@
 
             if (result.data.statistics && hasCount(result.data.statistics.total)) {
                 if (homeLc) updateHomeCounter('#about-lc-count', result.data.statistics.total);
-                if (heroLcPill) RM.animateValue(heroLcPill, num(result.data.statistics.total), 2618, { from: 0, comma: true });
+                if (heroLcPill) bootAnimate(heroLcPill, num(result.data.statistics.total), 2618, { from: 0, comma: true });
             }
             if (onActivity) renderLeetcode(result.data);
             if (onDashboard) renderDashboardLeetcode(result.data);

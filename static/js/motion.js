@@ -57,17 +57,32 @@
             }
 
             el.dataset.animated = 'true';
-            var glitch = el.classList.contains('glitch-text');
-            if (glitch) el.classList.add('is-glitching');
-            RM.animateValue(el, target, 2618, {
-                from: 0,
-                decimals: parseInt(el.getAttribute('data-decimals'), 10) || 0,
-                comma: el.getAttribute('data-comma') === 'true',
-                suffix: el.getAttribute('data-suffix') || ''
+            var startAnim = function () {
+                var glitch = el.classList.contains('glitch-text');
+                if (glitch) el.classList.add('is-glitching');
+                RM.animateValue(el, target, 2618, {
+                    from: 0,
+                    decimals: parseInt(el.getAttribute('data-decimals'), 10) || 0,
+                    comma: el.getAttribute('data-comma') === 'true',
+                    suffix: el.getAttribute('data-suffix') || ''
+                });
+                if (glitch) {
+                    RM.after(scope, function () { el.classList.remove('is-glitching'); }, 2700);
+                }
+            };
+            if (typeof RM.whenBooted === 'function') RM.whenBooted(startAnim);
+            else startAnim();
+        }
+
+        function checkVisible() {
+            counters.forEach(function (el) {
+                if (el.dataset.animated === 'true') return;
+                var box = el.closest('.about-bento-item, .lc-stat-box') || el;
+                var rect = box.getBoundingClientRect();
+                if (rect.top < window.innerHeight * 0.98 && rect.bottom > 0) {
+                    run(el);
+                }
             });
-            if (glitch) {
-                RM.after(scope, function () { el.classList.remove('is-glitching'); }, 2700);
-            }
         }
 
         // Living telemetry: hovering an interactive stat card gently re-calibrates the final digits.
@@ -105,10 +120,12 @@
                     io.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.2 });
+        }, { threshold: 0.05 });
 
         counters.forEach(function (el) { io.observe(el); });
         RM.observe(scope, io);
+        RM.on(scope, window, 'scroll', checkVisible, { passive: true });
+        if (typeof RM.whenBooted === 'function') RM.whenBooted(checkVisible);
     }
 
     /* GSAP owns exactly one thing: depth parallax on the hero light plane.
