@@ -45,27 +45,28 @@
         if (!counters.length) return;
 
         function run(el) {
-            /* Re-check at callback time: data.js may have claimed this counter
-               and written the measured value after registration. Animating it
-               now would drag a real number back down to zero. */
             if (el.dataset.animated === 'true') return;
 
-            el.dataset.animated = 'true';
-            var target = parseInt(el.getAttribute('data-target'), 10) || 0;
-
+            var target = parseFloat(el.getAttribute('data-target')) || 0;
             /* Zero is the server-rendered placeholder data.js later replaces.
-               Still mark the handoff, just don't animate toward nothing. */
+               Wait for data.js rather than locking animated=true on 0. */
             if (!target) {
                 el.setAttribute('data-text', '0');
                 RM.txt(el, '0');
                 return;
             }
 
+            el.dataset.animated = 'true';
             var glitch = el.classList.contains('glitch-text');
             if (glitch) el.classList.add('is-glitching');
-            RM.animateValue(el, target, 1800);
+            RM.animateValue(el, target, 1600, {
+                from: 0,
+                decimals: parseInt(el.getAttribute('data-decimals'), 10) || 0,
+                comma: el.getAttribute('data-comma') === 'true',
+                suffix: el.getAttribute('data-suffix') || ''
+            });
             if (glitch) {
-                RM.after(scope, function () { el.classList.remove('is-glitching'); }, 1900);
+                RM.after(scope, function () { el.classList.remove('is-glitching'); }, 1700);
             }
         }
 

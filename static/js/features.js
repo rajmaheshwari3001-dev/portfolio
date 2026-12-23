@@ -151,36 +151,75 @@
 
         var line = RM.$('#skill-line');
         var network = RM.$('.skill-network');
+        var readout = RM.$('#skill-connection-readout');
+        if (network && !readout) {
+            readout = RM.el('div', 'skill-readout');
+            readout.id = 'skill-connection-readout';
+            readout.setAttribute('aria-live', 'polite');
+            RM.txt(readout, 'Hover or click any skill node to trace cross-domain dependencies.');
+            network.appendChild(readout);
+        }
 
-        function clear() {
-            nodes.forEach(function (node) { node.classList.remove('active-node'); });
+        var pinnedNode = null;
+
+        function clear(force) {
+            if (!force && pinnedNode) {
+                applyHighlight(pinnedNode);
+                return;
+            }
+            nodes.forEach(function (node) { node.classList.remove('active-node'); node.classList.remove('is-pinned'); });
             if (line) line.style.opacity = '0';
+            if (readout) RM.txt(readout, 'Hover or click any skill node to trace cross-domain dependencies.');
+        }
+
+        function applyHighlight(node) {
+            nodes.forEach(function (n) { n.classList.remove('active-node'); });
+            node.classList.add('active-node');
+            var raw = node.getAttribute('data-connect') || '';
+            var connects = raw ? raw.split(',') : [];
+            nodes.forEach(function (other) {
+                if (other === node) return;
+                /* closest() returns null for a node outside a group; without
+                   this guard one stray element breaks the whole handler. */
+                var group = other.closest('.skill-group');
+                if (!group || !group.id) return;
+                if (connects.indexOf(group.id.replace('sg-', '')) !== -1) {
+                    other.classList.add('active-node');
+                }
+            });
+
+            if (line && network) {
+                var rect = node.getBoundingClientRect();
+                var host = network.getBoundingClientRect();
+                line.style.top = (rect.top - host.top + rect.height / 2) + 'px';
+                line.style.opacity = '1';
+            }
+
+            if (readout) {
+                var label = node.textContent.trim();
+                var targets = connects.map(function (c) { return c.toUpperCase(); }).join(' + ') || 'CORE';
+                RM.txt(readout, (pinnedNode === node ? '[LOCKED] ' : '') + label + '  ->  connects with: ' + targets);
+            }
         }
 
         nodes.forEach(function (node) {
             RM.on(scope, node, 'mouseenter', function () {
-                var connects = (node.getAttribute('data-connect') || '').split(',');
-                nodes.forEach(function (other) {
-                    if (other === node) return;
-                    /* closest() returns null for a node outside a group; without
-                       this guard one stray element breaks the whole handler. */
-                    var group = other.closest('.skill-group');
-                    if (!group || !group.id) return;
-                    if (connects.indexOf(group.id.replace('sg-', '')) !== -1) {
-                        other.classList.add('active-node');
-                    }
-                });
-
-                if (line && network) {
-                    var rect = node.getBoundingClientRect();
-                    var host = network.getBoundingClientRect();
-                    line.style.top = (rect.top - host.top + rect.height / 2) + 'px';
-                    line.style.opacity = '1';
+                applyHighlight(node);
+            });
+            RM.on(scope, node, 'mouseleave', function () { clear(false); });
+            RM.on(scope, node, 'click', function () {
+                if (pinnedNode === node) {
+                    pinnedNode = null;
+                    clear(true);
+                } else {
+                    pinnedNode = node;
+                    nodes.forEach(function (n) { n.classList.remove('is-pinned'); });
+                    node.classList.add('is-pinned');
+                    applyHighlight(node);
                 }
             });
-            RM.on(scope, node, 'mouseleave', clear);
-            RM.on(scope, node, 'focus', function () { node.dispatchEvent(new Event('mouseenter')); });
-            RM.on(scope, node, 'blur', clear);
+            RM.on(scope, node, 'focus', function () { applyHighlight(node); });
+            RM.on(scope, node, 'blur', function () { clear(false); });
         });
     }
 
@@ -255,10 +294,49 @@
 
         function hide() { tooltip.classList.remove('is-visible'); }
 
+        function fireWave() {
+            var cols = RM.$$('.nn-col');
+            cols.forEach(function (col, idx) {
+                RM.after(scope, function () {
+                    var colNodes = RM.$$('.node-circle', col);
+                    colNodes.forEach(function (n) { n.classList.add('is-firing'); });
+                    RM.after(scope, function () {
+                        colNodes.forEach(function (n) { n.classList.remove('is-firing'); });
+                    }, 520);
+                }, idx * 120);
+            });
+        }
+
         nodes.forEach(function (node) {
             RM.on(scope, node, 'mouseenter', function (event) { show(node, event); });
             RM.on(scope, node, 'mousemove', move);
             RM.on(scope, node, 'mouseleave', hide);
+            RM.on(scope, node, 'click', fireWave);
+        });
+    }
+
+    /* ----------------------------------------------------------------------
+       Pointer spotlight tracking — gives bento cards tactile depth without
+       triggering layout thrashing.
+       ---------------------------------------------------------------------- */
+    function initPointerGlow(scope) {
+        if (RM.reduced() || !finePointer()) return;
+
+        RM.$$('.hover-glow, .explore-card, .about-bento-item, .topic-chip-card').forEach(function (card) {
+            var frame = null;
+            var pos = { x: 0, y: 0 };
+
+            RM.on(scope, card, 'mousemove', function (event) {
+                var rect = card.getBoundingClientRect();
+                pos.x = event.clientX - rect.left;
+                pos.y = event.clientY - rect.top;
+                if (frame) return;
+                frame = window.requestAnimationFrame(function () {
+                    frame = null;
+                    card.style.setProperty('--mx', pos.x.toFixed(1) + 'px');
+                    card.style.setProperty('--my', pos.y.toFixed(1) + 'px');
+                });
+            });
         });
     }
 
@@ -980,6 +1058,7 @@
         initNav(scope);
         initSkillNetwork(scope);
         initTilt(scope);
+        initPointerGlow(scope);
         initSchematic(scope);
         initTerminal(scope);
         initProjectFilter(scope);

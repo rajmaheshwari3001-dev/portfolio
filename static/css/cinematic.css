@@ -107,13 +107,17 @@ body {
 html.is-transitioning body { pointer-events: none; }
 html.is-transitioning.stuck body { pointer-events: auto; }
 
-h1, h2, h3, h4, h5 {
-    font-family: var(--font-display);
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display) !important;
     color: var(--text-primary);
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: var(--tracking-tight);
     line-height: var(--leading-tight);
     text-wrap: balance;
+}
+
+.ph, [class^="ph-"], [class*=" ph-"] {
+    font-family: "Phosphor" !important;
 }
 
 p { text-wrap: pretty; max-width: 72ch; }
@@ -509,12 +513,16 @@ html.is-booted #loader { opacity: 0; visibility: hidden; pointer-events: none; }
    ========================================================================== */
 .massive-text,
 .massive-text-small {
-    font-family: var(--font-display);
-    font-weight: 500;
+    font-family: var(--font-display) !important;
+    font-weight: 700 !important;
     letter-spacing: var(--tracking-tightest);
     line-height: var(--leading-none);
     text-wrap: balance;
     color: var(--text-primary);
+}
+.animated-come-from {
+    font-family: var(--font-display) !important;
+    font-style: normal !important;
 }
 .massive-text { font-size: var(--text-display); }
 .massive-text-small { font-size: var(--text-h2); }
@@ -848,22 +856,23 @@ a[data-external] .link-external-icon { opacity: 0.65; font-size: 0.9em; }
     white-space: nowrap;
 }
 
-/* hover-glow: a single restrained light, replacing the seven glow colours. */
-.hover-glow { position: relative; }
+/* hover-glow: pointer-tracked radial light across surface cards. */
+.hover-glow { position: relative; overflow: hidden; }
 .hover-glow::before {
     content: '';
     position: absolute;
     inset: -1px;
     border-radius: inherit;
-    background: radial-gradient(60% 60% at 50% 0%, rgba(98, 230, 232, 0.14) 0%, transparent 70%);
+    background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(98, 230, 232, 0.16) 0%, rgba(214, 174, 104, 0.06) 35%, transparent 70%);
     opacity: 0;
     transition: opacity var(--motion-ui) var(--ease-ui);
     pointer-events: none;
+    z-index: 0;
 }
 .hover-glow:hover::before { opacity: 1; }
 .glow-silver, .glow-champagne, .glow-obsidian, .glow-amber,
 .glow-rose, .glow-emerald, .glow-purple, .glow-gold, .glow-blue { box-shadow: none; }
-.theme-dark .hover-glow::before { background: radial-gradient(60% 60% at 50% 0%, rgba(98, 230, 232, 0.14) 0%, transparent 70%); }
+.theme-dark .hover-glow::before { background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(98, 230, 232, 0.16) 0%, rgba(214, 174, 104, 0.06) 35%, transparent 70%); }
 
 
 /* ==========================================================================
@@ -2537,4 +2546,137 @@ html.is-transitioning.stuck .transition-sweep { display: none; }
 }
 @media (max-width: 640px) {
     .contact-form-card { padding: var(--space-5); }
+}
+
+/* ==========================================================================
+   DYNAMIC VISUALS, TELEMETRY PILL & INTERACTIVE BOKEH THEME
+   ========================================================================== */
+.hero-telemetry-pill {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: var(--space-5);
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    background: rgba(13, 17, 23, 0.72);
+    border: 1px solid var(--line-accent);
+    backdrop-filter: blur(12px);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: var(--tracking-wide);
+    color: var(--text-secondary);
+}
+.telemetry-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--status-success);
+    box-shadow: 0 0 10px rgba(81, 216, 138, 0.85);
+    animation: telemetry-pulse 2.2s var(--ease-in-out) infinite;
+}
+@keyframes telemetry-pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.45); opacity: 0.55; }
+}
+.telemetry-sep { color: var(--text-meta); opacity: 0.5; }
+#hero-lc-pill, #hero-gh-pill { color: var(--accent-cyan); }
+
+/* Dashboard Bokeh Card Controls & Frame */
+.bokeh-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+.bokeh-card-head h3 { margin: 0; }
+.bokeh-mode-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: var(--radius-pill);
+    background: rgba(7, 9, 12, 0.65);
+    border: 1px solid var(--line-subtle);
+}
+.bokeh-mode-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text-meta);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: background-color var(--motion-fast) var(--ease-ui),
+                color var(--motion-fast) var(--ease-ui);
+}
+.bokeh-mode-btn:hover { color: var(--text-primary); }
+.bokeh-mode-btn.is-active {
+    background: rgba(98, 230, 232, 0.16);
+    color: var(--accent-cyan);
+    box-shadow: inset 0 0 0 1px var(--line-accent);
+}
+
+.bokeh-frame {
+    position: relative;
+    width: 100%;
+    min-height: 310px;
+    overflow: hidden;
+}
+.bokeh-frame--compact { min-height: 330px; }
+
+/* Dark Obsidian Overrides for BokehJS DOM & Toolbar */
+.bokeh-frame .bk-root,
+.bokeh-frame .bk-Figure {
+    width: 100% !important;
+    font-family: var(--font-mono), monospace !important;
+}
+.bokeh-frame .bk-toolbar {
+    background: rgba(13, 17, 23, 0.85) !important;
+    border: 1px solid var(--line-subtle) !important;
+    border-radius: var(--radius-s) !important;
+    padding: 2px 4px !important;
+}
+.bokeh-frame .bk-toolbar-button {
+    color: var(--text-secondary) !important;
+    border-radius: 4px !important;
+}
+.bokeh-frame .bk-toolbar-button:hover,
+.bokeh-frame .bk-toolbar-button.bk-active {
+    background-color: rgba(98, 230, 232, 0.16) !important;
+    color: var(--accent-cyan) !important;
+}
+
+/* Interactive Skill Readout & Pinned State */
+.skill-node.is-pinned {
+    color: var(--accent-gold);
+    background: rgba(214, 174, 104, 0.10);
+}
+.skill-readout {
+    margin-top: var(--space-6);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-subtle);
+    background: rgba(13, 17, 23, 0.65);
+    font-family: var(--font-mono);
+    font-size: var(--fs-meta);
+    letter-spacing: var(--tracking-wide);
+    color: var(--accent-cyan);
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+}
+
+/* Neural Schematic Firing Cascade */
+.node-circle.is-firing {
+    transform: scale(1.85);
+    background: var(--accent-cyan) !important;
+    box-shadow: 0 0 18px rgba(98, 230, 232, 0.95), 0 0 32px rgba(214, 174, 104, 0.45) !important;
 }

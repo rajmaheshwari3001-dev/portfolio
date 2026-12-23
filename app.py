@@ -120,10 +120,10 @@ def apply_security_headers(response):
     )
     csp = (
         "default-src 'self'; "
-        f"script-src 'self' 'nonce-{nonce}' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; "
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; "
+        f"script-src 'self' 'nonce-{nonce}' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://cdn.bokeh.org; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdn.bokeh.org; "
         "font-src 'self' https://fonts.gstatic.com https://unpkg.com data:; "
-        "img-src 'self' https://avatars.githubusercontent.com data:; "
+        "img-src 'self' https://avatars.githubusercontent.com data: blob:; "
         "media-src 'self'; "
         "connect-src 'self'; "
         "frame-src 'self'; "

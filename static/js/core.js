@@ -112,24 +112,58 @@
        the number is the content, the animation is not. Same when the tab is
        hidden: requestAnimationFrame never fires there, so waiting for a frame
        would leave the caller's loading placeholder on screen indefinitely. */
-    RM.animateValue = function (el, end, duration) {
+    RM.animateValue = function (el, end, duration, opts) {
         if (!el) return;
-        var target = Math.max(0, Math.round(end) || 0);
+        var options = opts || {};
+        var decimals = options.decimals || 0;
+        var suffix = options.suffix || '';
+        var formatComma = !!options.comma;
+        var target = Number(end);
+        if (!isFinite(target)) target = 0;
+
+        function formatVal(val) {
+            var numVal = decimals > 0 ? Number(val.toFixed(decimals)) : Math.round(val);
+            var str = decimals > 0 ? numVal.toFixed(decimals) : String(numVal);
+            if (formatComma) {
+                var parts = str.split('.');
+                parts[0] = Number(parts[0]).toLocaleString('en-US');
+                str = parts.join('.');
+            }
+            return str + suffix;
+        }
+
+        if (el._animFrame) {
+            window.cancelAnimationFrame(el._animFrame);
+            el._animFrame = null;
+        }
+
+        var from = typeof options.from === 'number' && isFinite(options.from) ? options.from : 0;
+        var dur = duration || 1400;
+
         if (RM.reduced() || document.hidden || !window.requestAnimationFrame) {
-            el.textContent = String(target);
-            el.setAttribute('data-text', target);
+            var finalStr = formatVal(target);
+            el.textContent = finalStr;
+            el.setAttribute('data-text', finalStr);
             return;
         }
+
         var start = null;
         var step = function (ts) {
             if (start === null) start = ts;
-            var progress = Math.min((ts - start) / duration, 1);
-            var current = Math.floor(progress * target);
-            el.textContent = String(current);
-            el.setAttribute('data-text', current);
-            if (progress < 1) window.requestAnimationFrame(step);
+            var raw = Math.min((ts - start) / dur, 1);
+            // Smooth easeOutExpo so numbers accelerate cleanly and settle softly.
+            var eased = raw === 1 ? 1 : 1 - Math.pow(2, -10 * raw);
+            var current = from + (target - from) * eased;
+            var formatted = formatVal(current);
+            el.textContent = formatted;
+            el.setAttribute('data-text', formatted);
+            if (raw < 1) {
+                el._animFrame = window.requestAnimationFrame(step);
+            } else {
+                el._animFrame = null;
+            }
         };
-        window.requestAnimationFrame(step);
+        el._animFrame = window.requestAnimationFrame(step);
     };
 
     /* Fetch wrapper with a timeout so a hung upstream cannot pin the UI. */

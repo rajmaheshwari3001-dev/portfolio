@@ -1,16 +1,15 @@
 {% extends 'base.html' %}
 {% block title %}{{ config.name }} | Analytics Dashboard{% endblock %}
-{% block meta_description %}Live analytics for Raj Maheshwari: repository language distribution, push activity, and LeetCode problem-solving breakdown, fetched from the public APIs.{% endblock %}
+{% block meta_description %}Interactive Bokeh analytics for Raj Maheshwari: repository language distribution, push activity, and LeetCode problem-solving telemetry.{% endblock %}
 
 {% block content %}
 <section id="dashboard" class="chapter theme-dark px-lg py-32">
     <div class="content-wrapper">
-        <p class="eyebrow scroll-fade-up">TELEMETRY / LIVE SOURCES</p>
+        <p class="eyebrow scroll-fade-up">TELEMETRY / INTERACTIVE BOKEH ENGINE</p>
         <h2 class="massive-text scroll-slide-up">LIVE ANALYTICS.</h2>
         <p class="lead-text scroll-fade-up delay-1">
-            Pulled server-side from the GitHub REST API and LeetCode GraphQL, then cached for
-            30 minutes. Every number here is measured. When a source stops answering, the card
-            says so instead of guessing.
+            Pulled server-side from the GitHub REST API and LeetCode GraphQL, rendered with interactive
+            <strong>Bokeh</strong> plots — pan, box-zoom, wheel-zoom, hover for details, or switch datasets live.
         </p>
 
         <div class="signal-header mt-12 scroll-fade-up">
@@ -20,19 +19,23 @@
         </div>
 
         <div class="dashboard-grid">
-            <article class="dashboard-card scroll-fade-up" data-state-region="dash-langs">
-                <h3><i aria-hidden="true" class="ph ph-chart-pie-slice"></i> Repositories by Primary Language</h3>
-                <div class="chart-frame state-content">
-                    <canvas id="githubLangChart"></canvas>
+            <article class="dashboard-card hover-glow scroll-fade-up" data-state-region="dash-langs">
+                <div class="bokeh-card-head">
+                    <h3><i aria-hidden="true" class="ph ph-chart-pie-slice"></i> <span id="dash-gh-title">Repositories by Primary Language</span></h3>
+                    <div class="bokeh-mode-tabs" role="group" aria-label="GitHub chart view">
+                        <button type="button" class="bokeh-mode-btn is-active" data-gh-mode="languages" aria-pressed="true">Languages</button>
+                        <button type="button" class="bokeh-mode-btn" data-gh-mode="stars" aria-pressed="false">Top Stars</button>
+                    </div>
                 </div>
+                <div class="bokeh-frame state-content" id="bokeh-gh-repos"></div>
                 <p class="state-meta" data-updated="github"></p>
             </article>
 
-            <article class="dashboard-card scroll-fade-up delay-1" data-state-region="dash-activity">
-                <h3><i aria-hidden="true" class="ph ph-git-commit"></i> Recent Push Activity</h3>
-                <div class="chart-frame state-content">
-                    <canvas id="githubActivityChart"></canvas>
+            <article class="dashboard-card hover-glow scroll-fade-up delay-1" data-state-region="dash-activity">
+                <div class="bokeh-card-head">
+                    <h3><i aria-hidden="true" class="ph ph-git-commit"></i> Recent Push &amp; Event Telemetry</h3>
                 </div>
+                <div class="bokeh-frame state-content" id="bokeh-gh-activity"></div>
                 <p class="state-meta" data-updated="github"></p>
             </article>
         </div>
@@ -44,11 +47,15 @@
         </div>
 
         <div class="dashboard-grid">
-            <article class="dashboard-card scroll-fade-up" data-state-region="dash-leetcode">
-                <h3><i aria-hidden="true" class="ph ph-chart-bar"></i> Problems Solved by Difficulty</h3>
-                <div class="chart-frame state-content">
-                    <canvas id="leetcodeChart"></canvas>
+            <article class="dashboard-card hover-glow scroll-fade-up" data-state-region="dash-leetcode">
+                <div class="bokeh-card-head">
+                    <h3><i aria-hidden="true" class="ph ph-chart-bar"></i> <span id="dash-lc-title">Problems Solved by Difficulty</span></h3>
+                    <div class="bokeh-mode-tabs" role="group" aria-label="LeetCode chart view">
+                        <button type="button" class="bokeh-mode-btn is-active" data-lc-mode="difficulty" aria-pressed="true">Difficulty</button>
+                        <button type="button" class="bokeh-mode-btn" data-lc-mode="topics" aria-pressed="false">Topics</button>
+                    </div>
                 </div>
+                <div class="bokeh-frame state-content" id="bokeh-lc-stats"></div>
                 <p class="state-meta" id="leetcode-rank"></p>
                 <p class="state-meta" data-updated="leetcode"></p>
             </article>

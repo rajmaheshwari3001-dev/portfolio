@@ -307,18 +307,6 @@
             null, { label: 'OPEN ACTIVITY', href: '/activity' });
     }
 
-    function axisOptions() {
-        var t = tokens();
-        return {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                y: { beginAtZero: true, grid: { color: rgba(t.primary, 0.05) }, border: { display: false } },
-                x: { grid: { display: false }, border: { display: false } }
-            }
-        };
-    }
-
     /* ----------------------------------------------------------------------
        GitHub — /activity
        ---------------------------------------------------------------------- */
@@ -492,19 +480,13 @@
         setBadge('leetcode', 'loading');
     }
 
-    /* API counters show the measured value, never a decorative count-up.
-       Waiting for an IntersectionObserver to reveal the number would leave a
-       fabricated zero resting in the DOM, in the accessibility tree and in
-       print output, so data.js claims these elements and motion.js skips
-       them. The count-up stays for template-authored counters, whose value
-       is known at render time. */
-    function setCounter(id, value) {
+    function setCounter(id, value, opts) {
         var el = RM.$(id);
         if (!el) return;
         unskeleton(el);
-        el.dataset.animated = 'true';
 
         if (!hasCount(value)) {
+            el.dataset.animated = 'true';
             el.setAttribute('data-target', '0');
             el.setAttribute('data-text', '');
             RM.txt(el, '—');
@@ -513,16 +495,42 @@
 
         var target = num(value);
         var prior = el.getAttribute('data-text');
-        el.setAttribute('data-target', target);
+        var startVal = (prior && prior !== '—' && hasCount(prior)) ? num(prior) : 0;
+        el.setAttribute('data-target', String(target));
         el.setAttribute('data-text', String(target));
-        RM.txt(el, String(target));
+        el.dataset.animated = 'true';
 
-        /* A value that changes under the visitor is worth signalling. The
-           template's initial 0 is not a prior value, so first paint is calm. */
+        if (typeof RM.animateValue === 'function') {
+            var cfg = Object.assign({ from: startVal, comma: true }, opts || {});
+            RM.animateValue(el, target, 1400, cfg);
+        } else {
+            RM.txt(el, String(target));
+        }
+
         var changed = prior && prior !== '0' && prior !== String(target);
         if (changed && el.classList.contains('glitch-text')) {
             el.classList.add('is-glitching');
             RM.after(S, function () { el.classList.remove('is-glitching'); }, 900);
+        }
+    }
+
+    function updateHomeCounter(id, value) {
+        var el = RM.$(id);
+        if (!el || !hasCount(value)) return;
+        var target = num(value);
+        el.setAttribute('data-target', String(target));
+        el.setAttribute('data-text', String(target));
+
+        var rect = el.getBoundingClientRect();
+        var inViewport = rect.top < window.innerHeight * 0.96 && rect.bottom > 0;
+        if (el.dataset.animated === 'true' || inViewport) {
+            var current = parseInt(String(el.textContent || '0').replace(/,/g, ''), 10) || 0;
+            el.dataset.animated = 'true';
+            if (typeof RM.animateValue === 'function') {
+                RM.animateValue(el, target, 1300, { from: current === target ? 0 : current, comma: true });
+            } else {
+                RM.txt(el, count(target));
+            }
         }
     }
 
@@ -614,9 +622,32 @@
     function renderLeetcodeBento(data) {
         settle('lc-bento');
 
-        RM.txt(RM.$('#lc-rank'), hasCount(data.ranking) ? count(data.ranking) : '—');
-        RM.txt(RM.$('#lc-acceptance'), hasCount(data.acceptance_rate) ? num(data.acceptance_rate).toFixed(1) + '%' : '—');
-        RM.txt(RM.$('#lc-total-subs'), dash(data.total_submissions));
+        var rankEl = RM.$('#lc-rank');
+        if (rankEl) {
+            if (hasCount(data.ranking) && typeof RM.animateValue === 'function') {
+                RM.animateValue(rankEl, num(data.ranking), 1400, { from: 0, comma: true });
+            } else {
+                RM.txt(rankEl, hasCount(data.ranking) ? count(data.ranking) : '—');
+            }
+        }
+
+        var accEl = RM.$('#lc-acceptance');
+        if (accEl) {
+            if (hasCount(data.acceptance_rate) && typeof RM.animateValue === 'function') {
+                RM.animateValue(accEl, num(data.acceptance_rate), 1300, { from: 0, decimals: 1, suffix: '%', comma: false });
+            } else {
+                RM.txt(accEl, hasCount(data.acceptance_rate) ? num(data.acceptance_rate).toFixed(1) + '%' : '—');
+            }
+        }
+
+        var subsEl = RM.$('#lc-total-subs');
+        if (subsEl) {
+            if (hasCount(data.total_submissions) && typeof RM.animateValue === 'function') {
+                RM.animateValue(subsEl, num(data.total_submissions), 1400, { from: 0, comma: true });
+            } else {
+                RM.txt(subsEl, dash(data.total_submissions));
+            }
+        }
 
         var langHost = RM.$('#lc-lang-list');
         var languages = data.languages || [];
@@ -735,23 +766,16 @@
             if (topicList.length) {
                 settle('lc-heatmap');
                 if (legend) legend.hidden = true;
-                if (heading) RM.txt(heading, 'ALGORITHMIC TOPIC BREAKDOWN');
-                host.className = 'topic-breakdown-grid state-content';
-                RM.clear(host);
-                var maxCount = Math.max.apply(null, topicList.map(function (s) { return num(s.count); }).concat([1]));
-                topicList.forEach(function (topic) {
-                    var card = RM.el('div', 'topic-chip-card');
-                    var top = RM.el('div', 'topic-chip-head');
-                    top.appendChild(RM.el('span', 'topic-chip-name', topic.name || 'Topic'));
-                    top.appendChild(RM.el('span', 'topic-chip-count', count(topic.count) + ' solved'));
-                    var track = RM.el('div', 'led-track');
-                    var fill = RM.el('div', 'led-segment');
-                    fill.style.width = Math.max(8, Math.round((num(topic.count) / maxCount) * 100)) + '%';
-                    track.appendChild(fill);
-                    card.appendChild(top);
-                    card.appendChild(track);
-                    host.appendChild(card);
-                });
+                if (RM.bokeh && typeof RM.bokeh.renderTopicMasteryChart === 'function') {
+                    if (heading) RM.txt(heading, 'INTERACTIVE TOPIC MASTERY (BOKEH)');
+                    host.className = 'bokeh-frame bokeh-frame--compact state-content';
+                    RM.bokeh.renderTopicMasteryChart(host, topicList, S).then(function (ok) {
+                        if (ok) return;
+                        renderTopicFallback(host, topicList, heading);
+                    });
+                    return;
+                }
+                renderTopicFallback(host, topicList, heading);
                 return;
             }
 
@@ -768,200 +792,131 @@
         });
     }
 
-    /* ----------------------------------------------------------------------
-       Dashboard — the same two payloads, rendered as charts.
-       ---------------------------------------------------------------------- */
-    function renderDashboardGithub(data) {
-        var languages = data.languages || {};
-        var names = Object.keys(languages).slice(0, 5);
-        var t = tokens();
-
-        if (names.length) {
-            var values = names.map(function (name) { return num(languages[name]); });
-            var palette = [t.cyan, t.gold, t.success, t.warning, t.error];
-            var summary = names.map(function (name, i) { return name + ' ' + values[i] + '%'; }).join(', ');
-
-            settle('dash-langs');
-            drawChart('githubLangChart', {
-                type: 'doughnut',
-                data: {
-                    labels: names,
-                    datasets: [{
-                        data: values,
-                        backgroundColor: names.map(function (_, i) { return palette[i % palette.length]; }),
-                        borderWidth: 0,
-                        hoverOffset: 15,
-                        hoverBorderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '65%',
-                    layout: {
-                        padding: 10
-                    },
-                    plugins: {
-                        legend: {
-                            position: 'right',
-                            labels: {
-                                padding: 15,
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                font: { size: 11, weight: '500' }
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: rgba('#04060A', 0.95),
-                            borderColor: t.line,
-                            borderWidth: 1,
-                            padding: 12,
-                            titleFont: { size: 13, weight: '600' },
-                            bodyFont: { size: 12 },
-                            callbacks: {
-                                label: function(context) {
-                                    var total = values.reduce(function(a, b) { return a + b; }, 0);
-                                    var value = context.parsed;
-                                    var percentage = Math.round((value / total) * 100);
-                                    return context.label + ': ' + value + '% (' + percentage + '% of repos)';
-                                }
-                            }
-                        }
-                    },
-                    animation: {
-                        animateScale: true,
-                        animateRotate: true
-                    }
-                }
-            }, 'Repository share by primary language: ' + summary + '.', 'dash-langs');
-        } else {
-            notice('dash-langs', 'empty', 'NO LANGUAGE DATA',
-                'GitHub did not report a primary language for any public repository.');
-        }
-
-        var pushes = {};
-        (data.activity || []).forEach(function (event) {
-            if (String(event.type || '').toUpperCase() !== 'PUSH') return;
-            var when = stampDate(event.timestamp);
-            if (!when) return;
-            var key = when.toISOString().slice(0, 10);
-            pushes[key] = (pushes[key] || 0) + 1;
+    function renderTopicFallback(host, topicList, heading) {
+        if (heading) RM.txt(heading, 'ALGORITHMIC TOPIC BREAKDOWN');
+        host.className = 'topic-breakdown-grid state-content';
+        RM.clear(host);
+        var maxCount = Math.max.apply(null, topicList.map(function (s) { return num(s.count); }).concat([1]));
+        topicList.forEach(function (topic) {
+            var card = RM.el('div', 'topic-chip-card');
+            var top = RM.el('div', 'topic-chip-head');
+            top.appendChild(RM.el('span', 'topic-chip-name', topic.name || 'Topic'));
+            top.appendChild(RM.el('span', 'topic-chip-count', count(topic.count) + ' solved'));
+            var track = RM.el('div', 'led-track');
+            var fill = RM.el('div', 'led-segment');
+            fill.style.width = Math.max(8, Math.round((num(topic.count) / maxCount) * 100)) + '%';
+            track.appendChild(fill);
+            card.appendChild(top);
+            card.appendChild(track);
+            host.appendChild(card);
         });
-
-        var days = Object.keys(pushes).sort();
-        if (days.length) {
-            settle('dash-activity');
-            var totals = days.map(function (day) { return pushes[day]; });
-
-            drawChart('githubActivityChart', {
-                type: 'line',
-                data: {
-                    labels: days.map(function (day) { return day.slice(5); }),
-                    datasets: [{
-                        label: 'Push events',
-                        data: totals,
-                        borderColor: t.cyan,
-                        backgroundColor: rgba(t.cyan, 0.15),
-                        borderWidth: 3,
-                        fill: true,
-                        tension: 0.4,
-                        pointRadius: 5,
-                        pointBackgroundColor: t.cyan,
-                        pointBorderColor: rgba('#07090C', 1),
-                        pointBorderWidth: 2,
-                        pointHoverRadius: 8,
-                        pointHoverBackgroundColor: t.primary,
-                        pointHoverBorderColor: t.cyan,
-                        pointHoverBorderWidth: 3
-                    }]
-                },
-                options: {
-                    ...axisOptions(),
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: rgba('#04060A', 0.95),
-                            borderColor: t.line,
-                            borderWidth: 1,
-                            padding: 12,
-                            titleFont: { size: 13, weight: '600' },
-                            bodyFont: { size: 12 },
-                            callbacks: {
-                                label: function(context) {
-                                    return context.parsed.y + ' push' + (context.parsed.y === 1 ? '' : 'es');
-                                }
-                            }
-                        }
-                    },
-                    interaction: {
-                        intersect: false,
-                        mode: 'index'
-                    }
-                }
-            }, 'Push events per day: ' + days.map(function (day, i) { return day + ' ' + totals[i]; }).join(', ') + '.', 'dash-activity');
-        } else {
-            notice('dash-activity', 'empty', 'NO RECENT PUSHES',
-                'GitHub reports no push events in the current public event window.');
-        }
     }
 
-    function renderDashboardLeetcode(data) {
-        var stats = data.statistics || {};
-        var easy = num(stats.easy);
-        var medium = num(stats.medium);
-        var hard = num(stats.hard);
-        var t = tokens();
+    /* ----------------------------------------------------------------------
+       Dashboard — interactive Bokeh plots + live mode switchers.
+       ---------------------------------------------------------------------- */
+    var dashState = {
+        ghData: null,
+        ghMode: 'languages',
+        lcData: null,
+        lcMode: 'difficulty'
+    };
 
-        if (!num(stats.total)) {
-            notice('dash-leetcode', 'empty', 'NO SOLVED PROBLEMS YET',
-                'LeetCode reports zero accepted submissions for this profile.');
+    function bindDashboardTabs() {
+        var ghBtns = RM.$$('[data-gh-mode]');
+        ghBtns.forEach(function (btn) {
+            RM.on(S, btn, 'click', function () {
+                var mode = btn.getAttribute('data-gh-mode') || 'languages';
+                if (dashState.ghMode === mode) return;
+                dashState.ghMode = mode;
+                ghBtns.forEach(function (b) {
+                    var active = b === btn;
+                    b.classList.toggle('is-active', active);
+                    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+                var title = RM.$('#dash-gh-title');
+                if (title) RM.txt(title, mode === 'stars' ? 'Top Starred Repositories' : 'Repositories by Primary Language');
+                if (dashState.ghData) renderDashboardGithubRepos(dashState.ghData);
+            });
+        });
+
+        var lcBtns = RM.$$('[data-lc-mode]');
+        lcBtns.forEach(function (btn) {
+            RM.on(S, btn, 'click', function () {
+                var mode = btn.getAttribute('data-lc-mode') || 'difficulty';
+                if (dashState.lcMode === mode) return;
+                dashState.lcMode = mode;
+                lcBtns.forEach(function (b) {
+                    var active = b === btn;
+                    b.classList.toggle('is-active', active);
+                    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+                var title = RM.$('#dash-lc-title');
+                if (title) RM.txt(title, mode === 'topics' ? 'Top Algorithmic Topics' : 'Problems Solved by Difficulty');
+                if (dashState.lcData) renderDashboardLeetcode(dashState.lcData);
+            });
+        });
+    }
+
+    function renderDashboardGithubRepos(data) {
+        var reposHost = RM.$('#bokeh-gh-repos');
+        if (!reposHost) return;
+
+        if (!RM.bokeh || typeof RM.bokeh.renderGithubReposChart !== 'function') {
+            notice('dash-langs', 'error', 'CHART ENGINE UNAVAILABLE', 'Interactive Bokeh charting failed to initialize.');
             return;
         }
 
-        settle('dash-leetcode');
-        drawChart('leetcodeChart', {
-            type: 'bar',
-            data: {
-                labels: ['Easy', 'Medium', 'Hard'],
-                datasets: [{
-                    label: 'Problems solved',
-                    data: [easy, medium, hard],
-                    backgroundColor: ['#00FF88', '#FFD700', '#FF1744'],
-                    borderColor: ['#00FF88', '#FFD700', '#FF1744'],
-                    borderWidth: 2,
-                    borderRadius: 8,
-                    maxBarThickness: 80,
-                    hoverBackgroundColor: ['#00FF88', '#FFD700', '#FF1744'],
-                    hoverBorderWidth: 3
-                }]
-            },
-            options: {
-                ...axisOptions(),
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: rgba('#04060A', 0.95),
-                        borderColor: t.line,
-                        borderWidth: 1,
-                        padding: 12,
-                        titleFont: { size: 13, weight: '600' },
-                        bodyFont: { size: 12 },
-                        callbacks: {
-                            label: function(context) {
-                                var total = easy + medium + hard;
-                                var value = context.parsed.y;
-                                var percentage = Math.round((value / total) * 100);
-                                return context.label + ': ' + value + ' problems (' + percentage + '%)';
-                            }
-                        }
-                    }
-                },
-                interaction: {
-                    intersect: false,
-                    mode: 'index'
-                }
+        RM.bokeh.renderGithubReposChart(reposHost, data, dashState.ghMode, S).then(function (ok) {
+            if (ok) {
+                settle('dash-langs');
+            } else {
+                notice('dash-langs', 'empty', 'NO REPOSITORY METRICS',
+                    'GitHub did not report language or repository metrics for this mode.');
             }
-        }, 'LeetCode problems solved: ' + easy + ' easy, ' + medium + ' medium, ' + hard + ' hard.', 'dash-leetcode');
+        });
+    }
+
+    function renderDashboardGithub(data) {
+        dashState.ghData = data;
+        renderDashboardGithubRepos(data);
+
+        var activityHost = RM.$('#bokeh-gh-activity');
+        if (!activityHost) return;
+
+        if (!RM.bokeh || typeof RM.bokeh.renderGithubTimelineChart !== 'function') {
+            notice('dash-activity', 'error', 'CHART ENGINE UNAVAILABLE', 'Interactive Bokeh charting failed to initialize.');
+            return;
+        }
+
+        RM.bokeh.renderGithubTimelineChart(activityHost, data.activity || [], S).then(function (ok) {
+            if (ok) {
+                settle('dash-activity');
+            } else {
+                notice('dash-activity', 'empty', 'NO RECENT PUSHES',
+                    'GitHub reports no push events in the current public event window.');
+            }
+        });
+    }
+
+    function renderDashboardLeetcode(data) {
+        dashState.lcData = data;
+        var lcHost = RM.$('#bokeh-lc-stats');
+        if (!lcHost) return;
+
+        if (!RM.bokeh || typeof RM.bokeh.renderLeetcodeChart !== 'function') {
+            notice('dash-leetcode', 'error', 'CHART ENGINE UNAVAILABLE', 'Interactive Bokeh charting failed to initialize.');
+            return;
+        }
+
+        RM.bokeh.renderLeetcodeChart(lcHost, data, dashState.lcMode, S).then(function (ok) {
+            if (ok) {
+                settle('dash-leetcode');
+            } else {
+                notice('dash-leetcode', 'empty', 'NO SOLVED PROBLEMS YET',
+                    'LeetCode reports zero accepted submissions for this mode.');
+            }
+        });
 
         var rank = RM.$('#leetcode-rank');
         if (rank) {
@@ -1011,9 +966,10 @@
        ---------------------------------------------------------------------- */
     function loadGithub() {
         var onActivity = !!RM.$('#gh-repo-list');
-        var onDashboard = !!RM.$('#githubLangChart');
+        var onDashboard = !!RM.$('#bokeh-gh-repos');
         var homeRepos = RM.$('#about-gh-repos');
-        if (!onActivity && !onDashboard && !homeRepos) return;
+        var heroGhPill = RM.$('#hero-gh-pill');
+        if (!onActivity && !onDashboard && !homeRepos && !heroGhPill) return;
 
         if (onActivity) githubLoading();
         if (onDashboard) {
@@ -1027,6 +983,7 @@
 
             if (result.state === 'error') {
                 setBadge('github', 'error');
+                if (heroGhPill) RM.txt(heroGhPill, '—');
                 if (onActivity) {
                     ['gh-profile', 'gh-langs', 'gh-repos', 'gh-stream'].forEach(function (key) {
                         notice(key, 'error', 'GITHUB OFFLINE', result.message, result.code, { label: 'RETRY', onClick: loadGithub });
@@ -1045,8 +1002,9 @@
             var badgeState = result.state === 'stale' ? 'stale' : (isPartial ? 'partial' : (result.cached ? 'cached' : 'success'));
             setBadge('github', badgeState);
 
-            if (homeRepos && result.data.profile && hasCount(result.data.profile.public_repos)) {
-                setCounter('#about-gh-repos', result.data.profile.public_repos);
+            if (result.data.profile && hasCount(result.data.profile.public_repos)) {
+                if (homeRepos) updateHomeCounter('#about-gh-repos', result.data.profile.public_repos);
+                if (heroGhPill) RM.animateValue(heroGhPill, num(result.data.profile.public_repos), 1100, { from: 0, comma: true });
             }
             if (onActivity) {
                 renderGithubProfile(result.data.profile || {});
@@ -1103,9 +1061,10 @@
 
     function loadLeetcode() {
         var onActivity = !!RM.$('#lc-total');
-        var onDashboard = !!RM.$('#leetcodeChart');
+        var onDashboard = !!RM.$('#bokeh-lc-stats');
         var homeLc = RM.$('#about-lc-count');
-        if (!onActivity && !onDashboard && !homeLc) return;
+        var heroLcPill = RM.$('#hero-lc-pill');
+        if (!onActivity && !onDashboard && !homeLc && !heroLcPill) return;
 
         if (onActivity) leetcodeLoading();
         if (onDashboard) {
@@ -1119,6 +1078,7 @@
 
             if (result.state === 'error') {
                 setBadge('leetcode', 'error');
+                if (heroLcPill) RM.txt(heroLcPill, '—');
                 var keys = onActivity ? ['lc-overview', 'lc-bento', 'lc-heatmap'] : [];
                 if (onDashboard) keys.push('dash-leetcode');
                 keys.forEach(function (key) {
@@ -1129,8 +1089,9 @@
 
             setBadge('leetcode', result.state === 'stale' ? 'stale' : (result.cached ? 'cached' : 'success'));
 
-            if (homeLc && result.data.statistics && hasCount(result.data.statistics.total)) {
-                setCounter('#about-lc-count', result.data.statistics.total);
+            if (result.data.statistics && hasCount(result.data.statistics.total)) {
+                if (homeLc) updateHomeCounter('#about-lc-count', result.data.statistics.total);
+                if (heroLcPill) RM.animateValue(heroLcPill, num(result.data.statistics.total), 1100, { from: 0, comma: true });
             }
             if (onActivity) renderLeetcode(result.data);
             if (onDashboard) renderDashboardLeetcode(result.data);
@@ -1167,7 +1128,9 @@
         S = scope || 'data';
         tokenCache = null;
         fetched = { github: null, leetcode: null };
+        dashState = { ghData: null, ghMode: 'languages', lcData: null, lcMode: 'difficulty' };
         if (typeof window.Chart !== 'undefined') applyChartDefaults(window.Chart);
+        bindDashboardTabs();
         loadGithub();
         loadLeetcode();
     };

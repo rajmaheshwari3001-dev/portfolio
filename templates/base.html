@@ -36,9 +36,10 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdn.bokeh.org">
 
-    <!-- Fonts & Icons (single pinned regular stylesheet eliminates runtime multi-weight JS injection) -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Fonts & Icons (Space Grotesk display, Inter body, JetBrains Mono telemetry/code) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 
     <!-- Cascade: tokens -> legacy base -> cinematic art direction -> component layers. -->
@@ -86,6 +87,8 @@
     <script defer src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
     {% if request.endpoint in ['dashboard', 'activity'] %}
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script defer src="https://cdn.bokeh.org/bokeh/release/bokeh-3.6.3.min.js"></script>
+    <script defer src="https://cdn.bokeh.org/bokeh/release/bokeh-api-3.6.3.min.js"></script>
     {% endif %}
 
     <script type="application/ld+json" nonce="{{ csp_nonce() }}">
@@ -270,6 +273,7 @@
     <script defer src="{{ url_for('static', filename='js/motion.js') }}?v={{ asset_version }}"></script>
     <script defer src="{{ url_for('static', filename='js/hero.js') }}?v={{ asset_version }}"></script>
     <script defer src="{{ url_for('static', filename='js/router.js') }}?v={{ asset_version }}"></script>
+    <script defer src="{{ url_for('static', filename='js/bokeh-charts.js') }}?v={{ asset_version }}"></script>
     <script defer src="{{ url_for('static', filename='js/data.js') }}?v={{ asset_version }}"></script>
     <script defer src="{{ url_for('static', filename='js/features.js') }}?v={{ asset_version }}"></script>
     <script defer src="{{ url_for('static', filename='js/copilot.js') }}?v={{ asset_version }}"></script>
