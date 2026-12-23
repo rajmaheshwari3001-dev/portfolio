@@ -107,6 +107,27 @@ class PortfolioAppTests(unittest.TestCase):
         self.assertEqual(ok.status_code, 200)
         self.assertIn("mailto", ok.get_json())
 
+    def test_seo_robots_sitemap_and_single_h1(self):
+        robots = self.client.get("/robots.txt")
+        self.assertEqual(robots.status_code, 200)
+        self.assertIn(b"Sitemap:", robots.data)
+        self.assertIn(b"Disallow: /api/", robots.data)
+
+        sitemap = self.client.get("/sitemap.xml")
+        self.assertEqual(sitemap.status_code, 200)
+        self.assertIn("application/xml", sitemap.content_type)
+        for path in ("/projects", "/skills", "/activity", "/dashboard", "/journey", "/contact", "/resume"):
+            self.assertIn(path.encode("utf-8"), sitemap.data)
+            res = self.client.get(path)
+            self.assertEqual(res.status_code, 200)
+            html = res.get_data(as_text=True)
+            self.assertEqual(html.count("<h1"), 1, f"Expected single <h1> on {path}")
+            self.assertIn('rel="canonical"', html)
+
+        home = self.client.get("/")
+        self.assertEqual(home.status_code, 200)
+        self.assertEqual(home.get_data(as_text=True).count("<h1"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

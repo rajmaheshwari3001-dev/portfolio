@@ -221,46 +221,9 @@
         });
     }
 
-    /* ----------------------------------------------------------------------
-       Project card tilt. cinematic.css deliberately leaves .proj-visual's
-       transform alone — this handler is the only writer.
-       Writes are batched into one rAF per frame; a mousemove fires far more
-       often than the display updates, and unbatched this reads layout on
-       every event.
-       ---------------------------------------------------------------------- */
-    function initTilt(scope) {
-        if (RM.reduced() || !finePointer()) return;
-
-        var MAX_DEG = 8;
-
-        RM.$$('.proj-visual').forEach(function (card) {
-            var frame = null;
-            var point = { x: 0, y: 0 };
-
-            RM.on(scope, card, 'mousemove', function (event) {
-                var rect = card.getBoundingClientRect();
-                point.x = rect.width ? ((event.clientX - rect.left) / rect.width - 0.5) * 2 : 0;
-                point.y = rect.height ? ((event.clientY - rect.top) / rect.height - 0.5) * 2 : 0;
-
-                if (frame) return;
-                frame = window.requestAnimationFrame(function () {
-                    frame = null;
-                    card.style.transform =
-                        'perspective(1000px) rotateX(' + (-point.y * MAX_DEG).toFixed(2) + 'deg)' +
-                        ' rotateY(' + (point.x * MAX_DEG).toFixed(2) + 'deg)';
-                });
-            });
-
-            RM.on(scope, card, 'mouseleave', function () {
-                if (frame) { window.cancelAnimationFrame(frame); frame = null; }
-                /* The reset is eased; the tracking is not. Adding a permanent
-                   transition would make the tilt lag behind the cursor. */
-                card.style.transition = 'transform 420ms var(--ease-cinematic)';
-                card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
-                RM.after(scope, function () { card.style.transition = ''; }, 440);
-            });
-        });
-    }
+    /* Project visuals stay planted. The 3D tilt made the case-study boxes
+       feel like they were floating, so this writer is intentionally a no-op. */
+    function initTilt() {}
 
     /* ----------------------------------------------------------------------
        Neural schematic. The tooltip is a mouse-only flourish over a diagram

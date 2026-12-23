@@ -39,9 +39,9 @@
             scene.add(waveGroup);
 
             var compact = window.innerWidth < 900;
-            var SEPARATION = compact ? 1.6 : 1.45;
-            var AMOUNTX = compact ? 20 : 28;
-            var AMOUNTY = compact ? 20 : 28;
+            var SEPARATION = compact ? 1.85 : 1.75;
+            var AMOUNTX = compact ? 16 : 22;
+            var AMOUNTY = compact ? 16 : 22;
             var numParticles = AMOUNTX * AMOUNTY;
 
             var geometry = new THREE.BufferGeometry();
@@ -108,6 +108,7 @@
             }, { passive: true });
 
             var count = 0;
+            var frameTick = 0;
             var rafId = null;
 
             function animate() {
@@ -116,6 +117,11 @@
                     return;
                 }
                 rafId = window.requestAnimationFrame(animate);
+                frameTick++;
+                // Half-rate ambient update while scrolled down to prioritize UI & chart smoothness.
+                if (window.scrollY > window.innerHeight * 0.9 && (frameTick & 1)) {
+                    return;
+                }
 
                 count += 0.04;
                 mouseX += (targetMouseX - mouseX) * 0.06;

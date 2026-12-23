@@ -152,7 +152,7 @@
         }
 
         var from = typeof options.from === 'number' && isFinite(options.from) ? options.from : 0;
-        var dur = duration || 2618;
+        var dur = Math.min(Math.max(duration || 950, 280), 1400);
 
         if (el._settleTimer) {
             window.clearTimeout(el._settleTimer);
@@ -173,8 +173,8 @@
         var step = function (ts) {
             if (start === null) start = ts;
             var raw = Math.min((ts - start) / dur, 1);
-            // Weighted golden deceleration: visible steady progression with graceful final digit settle.
-            var eased = raw === 1 ? 1 : 1 - Math.pow(1 - raw, 2.618);
+            // Smooth cubic deceleration: crisp sweep without dragging on the final digit.
+            var eased = raw === 1 ? 1 : 1 - Math.pow(1 - raw, 3);
             var current = from + (target - from) * eased;
             var formatted = formatVal(current);
             el.textContent = formatted;
@@ -188,7 +188,7 @@
                 el._settleTimer = window.setTimeout(function () {
                     el.classList.remove('is-settled');
                     el._settleTimer = null;
-                }, 900);
+                }, 480);
             }
         };
         el._animFrame = window.requestAnimationFrame(step);

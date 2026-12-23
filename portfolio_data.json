@@ -81,6 +81,17 @@
       "url": "https://github.com/rajmaheshwari3001-dev/Trustlayer"
     },
     {
+      "name": "Amazon Data Warehouse",
+      "technologies": ["SQL", "PYTHON", "DATA WAREHOUSE"],
+      "overview": "A warehouse model for Amazon sales that turns raw order, product, and region records into queryable analytics tables.",
+      "features": [
+        "Star-schema facts and dimensions for orders, products, and regions.",
+        "Cleans source extracts before they land in the warehouse.",
+        "SQL queries for revenue, category, and regional performance."
+      ],
+      "url": "https://github.com/rajmaheshwari3001-dev/Amazon-Data-Warehouse"
+    },
+    {
       "name": "Excel Data Cleaning Tool",
       "technologies": ["PYTHON", "PANDAS", "DATA AUTOMATION"],
       "overview": "A Python automation tool that programmatically cleans Excel and CSV datasets using pandas.",

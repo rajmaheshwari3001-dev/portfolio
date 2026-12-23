@@ -145,12 +145,12 @@
     --leading-normal: 1.618;
     --leading-loose:  1.809;
 
-    /* -- Motion: every duration is a named decision ------------------------ */
-    --motion-instant:   90ms;
-    --motion-fast:      180ms;
-    --motion-ui:        320ms;
-    --motion-reveal:    650ms;
-    --motion-cinematic: 900ms;   /* page transitions live in 650-900ms, never longer */
+    /* -- Motion: crisp, responsive timing across views and controls ------ */
+    --motion-instant:   70ms;
+    --motion-fast:      130ms;
+    --motion-ui:        200ms;
+    --motion-reveal:    320ms;
+    --motion-cinematic: 380ms;   /* fast directional swipe without visual drag */
     --motion-ambient:   9s;      /* breathing light, drifting grain */
     --motion-slow:      18s;
 

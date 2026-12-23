@@ -91,7 +91,7 @@ body {
 .hover-glow:hover {
     border-color: var(--glow-border);
     box-shadow: 0 10px 40px var(--glow-shadow), inset 0 0 20px var(--glow-primary);
-    transform: translateY(-4px) scale(1.01);
+    transform: none;
 }
 .hover-glow:hover::before {
     opacity: 1;
@@ -392,7 +392,7 @@ body {
 /* Skill Network */
 .skill-network { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; position: relative; }
 .skill-group { padding: 2rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; transition: transform 0.3s, background 0.3s; }
-.skill-group:hover { transform: translateY(-5px); background: rgba(255,255,255,0.05); }
+.skill-group:hover { transform: none; background: rgba(255,255,255,0.05); }
 .skill-nodes { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1.5rem; }
 .skill-node { font-family: var(--font-body); font-size: 0.9rem; color: #aaa; padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); transition: color 0.3s, padding-left 0.3s;  }
 .skill-node:hover, .skill-node.active-node { color: var(--c-accent-cyan); padding-left: 0.5rem; }
@@ -472,7 +472,7 @@ body {
 
 /* GitHub Profile Card */
 .gh-profile-card { display: flex; align-items: center; gap: 1.5rem; padding: 1.5rem; background: linear-gradient(135deg, rgba(37,99,235,0.06), rgba(6,182,212,0.04)); border: 1px solid rgba(37,99,235,0.15); border-radius: 16px; transition: transform 0.4s cubic-bezier(0.16,1,0.3,1), box-shadow 0.4s; }
-.gh-profile-card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(37,99,235,0.08); }
+.gh-profile-card:hover { transform: none; box-shadow: 0 20px 40px rgba(37,99,235,0.08); }
 .gh-avatar { width: 56px; height: 56px; border-radius: 50%; border: 2px solid rgba(37,99,235,0.3); object-fit: cover; }
 .gh-info { flex: 1; }
 .gh-name { font-family: var(--font-heading); font-size: clamp(0.9rem, 2vw, 1.1rem); font-weight: 600; letter-spacing: -0.02em; margin-bottom: 0.4rem; }
@@ -492,7 +492,7 @@ body {
 .repo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .repo-card { display: flex; flex-direction: column; gap: 0.4rem; padding: 1.25rem; background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; text-decoration: none; color: inherit; transition: all 0.4s cubic-bezier(0.16,1,0.3,1); position: relative; overflow: hidden; }
 .repo-card::before { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: linear-gradient(180deg, var(--c-accent-blue), var(--c-accent-cyan)); border-radius: 3px 0 0 3px; opacity: 0; transition: opacity 0.3s; }
-.repo-card:hover { transform: translateY(-3px) scale(1.01); box-shadow: 0 12px 24px rgba(0,0,0,0.06); border-color: rgba(37,99,235,0.2); }
+.repo-card:hover { transform: none; box-shadow: 0 12px 24px rgba(0,0,0,0.06); border-color: rgba(37,99,235,0.2); }
 .repo-card:hover::before { opacity: 1; }
 .repo-name { font-family: var(--font-heading); font-size: 0.85rem; font-weight: 600; letter-spacing: -0.01em; }
 .repo-stat { font-size: 0.65rem; color: var(--c-light-muted); font-family: var(--font-heading); letter-spacing: 0.05em; }
@@ -525,7 +525,7 @@ body {
 /* LeetCode Stat Boxes */
 .lc-stats-col { display: flex; flex-direction: column; gap: 1rem; }
 .lc-stat-box { padding: 1.25rem 1.5rem; border-radius: 14px; position: relative; overflow: hidden; border: 1px solid transparent; transition: transform 0.4s cubic-bezier(0.16,1,0.3,1), box-shadow 0.4s; }
-.lc-stat-box:hover { transform: translateY(-3px); }
+.lc-stat-box:hover { transform: none; }
 .stat-glow { position: absolute; top: -50%; right: -50%; width: 100%; height: 100%; border-radius: 50%; filter: blur(60px); opacity: 0.08; pointer-events: none; }
 .stat-header { font-family: var(--font-heading); font-size: 0.7rem; letter-spacing: 0.12em; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; }
 .stat-pct { font-size: 0.8rem; font-weight: 600; }
@@ -552,7 +552,7 @@ body {
 /* LeetCode Bento Row */
 .lc-bento-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 .lc-bento-card { padding: 1.25rem; background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.06); border-radius: 14px; transition: transform 0.3s, box-shadow 0.3s; }
-.lc-bento-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.04); }
+.lc-bento-card:hover { transform: none; box-shadow: 0 8px 20px rgba(0,0,0,0.04); }
 
 .bento-stat-grid { display: flex; flex-direction: column; gap: 0.75rem; }
 .bento-stat { display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(0,0,0,0.04); }
@@ -579,14 +579,14 @@ body {
 /* === ABOUT BENTO STATS === */
 .about-bento { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 .about-bento-item { padding: 1.25rem; background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.06); border-radius: 12px; text-align: center; transition: transform 0.3s, box-shadow 0.3s; }
-.about-bento-item:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.04); }
+.about-bento-item:hover { transform: none; box-shadow: 0 8px 20px rgba(0,0,0,0.04); }
 .about-bento-num { font-family: var(--font-heading); font-size: clamp(1.25rem, 3vw, 1.8rem); font-weight: 700; color: var(--c-accent-blue); display: block; line-height: 1; margin-bottom: 0.5rem; }
 .about-bento-label { font-family: var(--font-heading); font-size: 0.55rem; letter-spacing: 0.12em; color: var(--c-light-muted); line-height: 1.4; }
 
 /* === CREDENTIALS GRID === */
 .credentials-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 .credential-card { display: flex; gap: 1.5rem; padding: 2rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; transition: transform 0.4s cubic-bezier(0.16,1,0.3,1), border-color 0.4s, box-shadow 0.4s; }
-.credential-card:hover { transform: translateY(-4px); border-color: rgba(37,99,235,0.3); box-shadow: 0 20px 40px rgba(37,99,235,0.05); }
+.credential-card:hover { transform: none; border-color: rgba(37,99,235,0.3); box-shadow: 0 20px 40px rgba(37,99,235,0.05); }
 .cred-icon { font-size: 2rem; flex-shrink: 0; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: rgba(37,99,235,0.1); border-radius: 12px; }
 .cred-content { flex: 1; }
 .cred-title { font-family: var(--font-heading); font-size: 1rem; font-weight: 600; margin-bottom: 0.4rem; color: #fff; }
@@ -597,7 +597,7 @@ body {
 /* === COMPETENCY GRID === */
 .competency-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
 .competency-item { padding: 2rem; border: 1px solid rgba(0,0,0,0.06); border-radius: 14px; background: rgba(0,0,0,0.01); transition: transform 0.3s, box-shadow 0.3s; position: relative; }
-.competency-item:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(0,0,0,0.04); }
+.competency-item:hover { transform: none; box-shadow: 0 12px 24px rgba(0,0,0,0.04); }
 .comp-num { font-family: var(--font-heading); font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 700; color: rgba(37,99,235,0.12); position: absolute; top: 1rem; right: 1.5rem; line-height: 1; }
 .comp-title { font-family: var(--font-heading); font-size: 1.1rem; font-weight: 600; margin-bottom: 0.8rem; color: var(--c-light-text); }
 .comp-desc { font-size: 0.85rem; color: var(--c-light-muted); line-height: 1.6; }
@@ -862,7 +862,7 @@ html.lenis { height: auto; }
 }
 
 .more-repos-card:hover {
-    transform: translateY(-10px);
+    transform: none;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 40px rgba(255, 255, 255, 0.05);
     border-color: rgba(255, 255, 255, 0.3);
 }

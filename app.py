@@ -269,13 +269,69 @@ def cv_raw():
     return render_template("cv_raw.html", config=PROFILE_CONFIG)
 
 
+@app.route("/robots.txt")
+def robots_txt():
+    base = (SITE_URL or request.host_url.rstrip("/")).rstrip("/")
+    body = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /api/\n"
+        "Disallow: /cv_raw\n"
+        f"Sitemap: {base}/sitemap.xml\n"
+    )
+    resp = app.response_class(body, mimetype="text/plain")
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    base = (SITE_URL or request.host_url.rstrip("/")).rstrip("/")
+    entries = [
+        ("", "1.0", "weekly"),
+        ("projects", "0.9", "weekly"),
+        ("skills", "0.8", "monthly"),
+        ("activity", "0.9", "daily"),
+        ("dashboard", "0.8", "daily"),
+        ("journey", "0.8", "monthly"),
+        ("resume", "0.8", "monthly"),
+        ("contact", "0.7", "monthly"),
+    ]
+    urls = []
+    for path, priority, freq in entries:
+        loc = f"{base}/{path}".rstrip("/") if path else f"{base}/"
+        urls.append(
+            f"  <url>\n"
+            f"    <loc>{loc}</loc>\n"
+            f"    <lastmod>{BUILD_DATE}</lastmod>\n"
+            f"    <changefreq>{freq}</changefreq>\n"
+            f"    <priority>{priority}</priority>\n"
+            f"  </url>"
+        )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(urls)
+        + "\n</urlset>\n"
+    )
+    resp = app.response_class(xml, mimetype="application/xml")
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
+def _json_cached(payload, max_age=60, swr=300):
+    resp = jsonify(payload)
+    resp.headers["Cache-Control"] = f"public, max-age={int(max_age)}, stale-while-revalidate={int(swr)}"
+    return resp
+
+
 @app.route("/api/activity/github")
 def github_api():
     force = _can_force_refresh("github")
     if not force and is_cache_valid("github"):
         with _cache_lock:
             cached_data = cache["github"]["data"]
-        return jsonify(api_envelope(cached_data, cached=True, key="github"))
+        return _json_cached(api_envelope(cached_data, cached=True, key="github"))
 
     if not force:
         shared_data, shared_ts = _get_shared_cache("github")
@@ -283,7 +339,7 @@ def github_api():
             envelope = api_envelope(shared_data, cached=True, key="github")
             if shared_ts:
                 envelope["updated_at"] = shared_ts
-            return jsonify(envelope)
+            return _json_cached(envelope)
 
     try:
         profile_res, activity_res, repos_res = get_github_bundle(PROFILE_CONFIG["github_username"])
@@ -316,7 +372,10 @@ def github_api():
                     "timestamp": datetime.datetime.now(),
                 }
             _set_shared_cache("github", data, CACHE_TTL)
-        return jsonify(api_envelope(data, cached=False, key="github"))
+        resp = jsonify(api_envelope(data, cached=False, key="github"))
+        if overall_status == "connected" and not force:
+            resp.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+        return resp
     except Exception:
         log.exception("GitHub activity fetch failed")
         return stale_or_error(
@@ -332,7 +391,7 @@ def leetcode_api():
     if not force and is_cache_valid("leetcode"):
         with _cache_lock:
             cached_data = cache["leetcode"]["data"]
-        return jsonify(api_envelope(cached_data, cached=True, key="leetcode"))
+        return _json_cached(api_envelope(cached_data, cached=True, key="leetcode"))
 
     if not force:
         shared_data, shared_ts = _get_shared_cache("leetcode")
@@ -340,7 +399,7 @@ def leetcode_api():
             envelope = api_envelope(shared_data, cached=True, key="leetcode")
             if shared_ts:
                 envelope["updated_at"] = shared_ts
-            return jsonify(envelope)
+            return _json_cached(envelope)
 
     try:
         raw = get_leetcode_profile(PROFILE_CONFIG["leetcode_username"])
@@ -355,7 +414,10 @@ def leetcode_api():
                 "timestamp": datetime.datetime.now(),
             }
         _set_shared_cache("leetcode", data, CACHE_TTL)
-        return jsonify(api_envelope(data, cached=False, key="leetcode"))
+        resp = jsonify(api_envelope(data, cached=False, key="leetcode"))
+        if not force:
+            resp.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+        return resp
     except Exception:
         log.exception("LeetCode profile fetch failed")
         return stale_or_error(

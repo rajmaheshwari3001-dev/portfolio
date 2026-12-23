@@ -873,7 +873,7 @@ a[data-external] .link-external-icon { opacity: 0.65; font-size: 0.9em; }
 .repo-card:hover,
 .more-repos-card:hover,
 .about-bento-item:hover {
-    transform: translateY(-4px);
+    transform: none;
     border-color: var(--line-accent);
     box-shadow: var(--elev-3), var(--glow-cyan-s);
 }
@@ -926,7 +926,7 @@ a[data-external] .link-external-icon { opacity: 0.65; font-size: 0.9em; }
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: var(--space-4);
 }
-.about-bento-item { padding: var(--space-phi-md) var(--space-5); display: flex; flex-direction: column; gap: var(--space-phi-xs); }
+.about-bento-item { cursor: pointer; padding: var(--space-phi-md) var(--space-5); display: flex; flex-direction: column; gap: var(--space-phi-xs); }
 .about-bento-num {
     font-family: var(--font-mono);
     font-size: clamp(1.75rem, 2.8vw, 2.45rem);
@@ -1505,7 +1505,7 @@ html[data-video="off"] .hero-video { display: none; }
     transition: opacity var(--motion-ui) var(--ease-ui);
 }
 .repo-card:hover::before { opacity: 1; }
-.repo-card:hover { transform: translateY(-3px); box-shadow: var(--elev-2), var(--glow-cyan-s); border-color: var(--line-accent); }
+.repo-card:hover { transform: none; box-shadow: var(--elev-2), var(--glow-cyan-s); border-color: var(--line-accent); }
 .repo-name { font-family: var(--font-display); font-size: var(--text-small); font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
 .repo-stat { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-meta); }
 
@@ -1551,10 +1551,25 @@ ul.lc-lang-list, ul.lc-recent-list { padding: 0; }
     border: 1px solid var(--line-hairline);
     position: relative;
     overflow: hidden;
+    cursor: pointer;
+    transition: transform var(--motion-ui) var(--ease-cinematic),
+                border-color var(--motion-ui) var(--ease-ui),
+                box-shadow var(--motion-ui) var(--ease-ui),
+                background-color var(--motion-ui) var(--ease-ui);
+}
+.lc-stat-box:hover,
+.lc-stat-box.is-highlighted {
+    transform: translateY(-3px);
 }
 .lc-stat-box.box-easy { border-color: rgba(81, 216, 138, 0.3); }
+.lc-stat-box.box-easy:hover,
+.lc-stat-box.box-easy.is-highlighted { border-color: rgba(81, 216, 138, 0.85); box-shadow: 0 12px 30px rgba(81, 216, 138, 0.16); background: rgba(81, 216, 138, 0.08); }
 .lc-stat-box.box-med  { border-color: rgba(255, 180, 94, 0.3); }
+.lc-stat-box.box-med:hover,
+.lc-stat-box.box-med.is-highlighted { border-color: rgba(255, 180, 94, 0.85); box-shadow: 0 12px 30px rgba(255, 180, 94, 0.16); background: rgba(255, 180, 94, 0.08); }
 .lc-stat-box.box-hard { border-color: rgba(255, 105, 120, 0.3); }
+.lc-stat-box.box-hard:hover,
+.lc-stat-box.box-hard.is-highlighted { border-color: rgba(255, 105, 120, 0.85); box-shadow: 0 12px 30px rgba(255, 105, 120, 0.16); background: rgba(255, 105, 120, 0.08); }
 .stat-header {
     font-family: var(--font-mono);
     font-size: var(--text-eyebrow);
@@ -1608,18 +1623,37 @@ ul.lc-lang-list, ul.lc-recent-list { padding: 0; }
 .lang-name { color: var(--text-primary); font-family: var(--font-body); }
 .lang-count, .recent-time { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-meta); font-variant-numeric: tabular-nums; }
 
-.neural-rings-container { position: relative; }
-/* The solved total sits in the hollow centre of the doughnut. */
-.ring-center {
-    position: absolute;
-    inset: 0;
+.lc-visual-col {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-1);
+    gap: var(--space-4);
+}
+.neural-rings-container {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+/* The solved total sits dead-center in the hollow of the doughnut (resets legacy style.css translate). */
+.ring-center {
+    position: absolute;
+    inset: 0;
+    top: 0;
+    left: 0;
+    transform: none !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
     pointer-events: none;
     text-align: center;
+    z-index: 2;
 }
 .ring-label {
     font-family: var(--font-mono);
@@ -1699,9 +1733,10 @@ ul.lc-lang-list, ul.lc-recent-list { padding: 0; }
 .dashboard-card h3 i { color: var(--accent-cyan); }
 
 /* Chart canvases get reserved space so nothing shifts when data lands. */
-.chart-frame { position: relative; height: 300px; width: 100%; contain: layout size; }
+.chart-frame { position: relative; height: 300px; width: 100%; contain: layout style; }
 .chart-frame--radar { height: 240px; }
-.chart-frame--ring { width: 220px; height: 220px; margin-inline: auto; }
+.chart-frame--ring { width: 240px; height: 240px; margin: 0; }
+.chart-frame--ring canvas { cursor: pointer; }
 canvas { max-width: 100%; }
 
 
@@ -1984,11 +2019,11 @@ canvas { max-width: 100%; }
 #swup { position: relative; z-index: var(--z-content); }
 
 /* Fallback layer: Swup's own classes, used when View Transitions are absent. */
-.transition-fade { transition: opacity var(--motion-reveal) var(--ease-cinematic), transform var(--motion-reveal) var(--ease-cinematic); }
+.transition-fade { transition: opacity var(--motion-reveal) var(--ease-cinematic), transform var(--motion-reveal) var(--ease-cinematic); will-change: opacity, transform; }
 html.is-animating .transition-fade { opacity: 0; }
-html.is-animating[data-nav-dir="forward"] .transition-fade  { transform: translate3d(-4%, 0, 0); filter: blur(calc(6px * var(--tier-blur))); }
-html.is-animating[data-nav-dir="backward"] .transition-fade { transform: translate3d(4%, 0, 0);  filter: blur(calc(6px * var(--tier-blur))); }
-html.is-animating .transition-fade.is-entering { opacity: 1; transform: none; filter: none; }
+html.is-animating[data-nav-dir="forward"] .transition-fade  { transform: translate3d(-2%, 0, 0); }
+html.is-animating[data-nav-dir="backward"] .transition-fade { transform: translate3d(2%, 0, 0); }
+html.is-animating .transition-fade.is-entering { opacity: 1; transform: none; }
 
 /* Native layer */
 @supports (view-transition-name: root) {
@@ -2008,10 +2043,10 @@ html.is-animating .transition-fade.is-entering { opacity: 1; transform: none; fi
         ::view-transition-group(root) { animation-duration: var(--motion-cinematic); }
     }
 }
-@keyframes vt-slide-out-left   { to   { transform: translate3d(-8%, 0, 0) scale(0.985); opacity: 0; filter: blur(calc(8px * var(--tier-blur))); } }
-@keyframes vt-slide-in-right   { from { transform: translate3d(8%, 0, 0) scale(0.985); opacity: 0; filter: blur(calc(8px * var(--tier-blur))); } }
-@keyframes vt-slide-out-right  { to   { transform: translate3d(8%, 0, 0) scale(0.985); opacity: 0; filter: blur(calc(8px * var(--tier-blur))); } }
-@keyframes vt-slide-in-left    { from { transform: translate3d(-8%, 0, 0) scale(0.985); opacity: 0; filter: blur(calc(8px * var(--tier-blur))); } }
+@keyframes vt-slide-out-left   { to   { transform: translate3d(-3%, 0, 0); opacity: 0; } }
+@keyframes vt-slide-in-right   { from { transform: translate3d(3%, 0, 0); opacity: 0; } }
+@keyframes vt-slide-out-right  { to   { transform: translate3d(3%, 0, 0); opacity: 0; } }
+@keyframes vt-slide-in-left    { from { transform: translate3d(-3%, 0, 0); opacity: 0; } }
 @keyframes vt-fade-out         { to   { opacity: 0; } }
 @keyframes vt-fade-in          { from { opacity: 0; } }
 
@@ -2191,15 +2226,14 @@ html.is-transitioning.stuck .transition-sweep { display: none; }
 .js .scroll-scale, .js .scroll-slide-up, .js .scroll-blur-in,
 .js .scroll-rotate-in, .js .scroll-draw-line, .js .animated-come-from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(12px);
     transition: opacity var(--motion-reveal) var(--ease-cinematic),
-                transform var(--motion-reveal) var(--ease-cinematic),
-                filter var(--motion-reveal) var(--ease-cinematic);
+                transform var(--motion-reveal) var(--ease-cinematic);
 }
-.js .scroll-fade-right { transform: translateX(-18px); }
-.js .scroll-fade-left  { transform: translateX(18px); }
-.js .scroll-scale      { transform: scale(0.97); }
-.js .scroll-blur-in    { filter: blur(calc(8px * var(--tier-blur))); }
+.js .scroll-fade-right { transform: translateX(-14px); }
+.js .scroll-fade-left  { transform: translateX(14px); }
+.js .scroll-scale      { transform: scale(0.985); }
+.js .scroll-blur-in    { transform: translateY(10px); }
 .js .scroll-fade-up.is-visible, .js .scroll-fade-right.is-visible, .js .scroll-fade-left.is-visible,
 .js .scroll-scale.is-visible, .js .scroll-slide-up.is-visible, .js .scroll-blur-in.is-visible,
 .js .scroll-rotate-in.is-visible, .js .scroll-draw-line.is-visible, .js .animated-come-from.is-visible {
@@ -2451,7 +2485,7 @@ html.is-transitioning.stuck .transition-sweep { display: none; }
     transition: transform var(--motion-ui) var(--ease-cinematic), border-color var(--motion-ui), box-shadow var(--motion-ui);
 }
 .explore-card:hover {
-    transform: translateY(-4px);
+    transform: none;
     border-color: var(--line-accent);
     box-shadow: var(--elev-3), var(--glow-cyan-s);
 }
@@ -3134,7 +3168,7 @@ html.is-transitioning.stuck .transition-sweep { display: none; }
     transition: transform 280ms var(--ease-cinematic), border-color 280ms;
 }
 .cert-deck.is-spread .cert-card.is-front { border-color: var(--accent-cyan); box-shadow: var(--glow-cyan-s); }
-.cert-deck.is-spread .cert-card:hover { transform: translateY(-4px); border-color: var(--accent-cyan); }
+.cert-deck.is-spread .cert-card:hover { transform: none; border-color: var(--accent-cyan); }
 .cert-deck.is-spread .cert-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .cert-card-tag {

@@ -13,10 +13,11 @@
         if (RM.lenis || !RM.cap.lenis || RM.reduced()) return;
 
         RM.lenis = new window.Lenis({
-            duration: 1.15,
-            easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); },
+            duration: 0.55,
+            easing: function (t) { return 1 - Math.pow(1 - t, 3); },
             smoothWheel: true,
-            touchMultiplier: 2
+            wheelMultiplier: 1.15,
+            touchMultiplier: 1.6
         });
 
         /* Legacy alias: copilot.js reaches for window.lenis when it plays a
@@ -24,7 +25,7 @@
         window.lenis = RM.lenis;
 
         function raf(time) {
-            if (RM.lenis) RM.lenis.raf(time);
+            if (!document.hidden && RM.lenis) RM.lenis.raf(time);
             window.requestAnimationFrame(raf);
         }
         window.requestAnimationFrame(raf);
@@ -47,7 +48,7 @@
         }
         if (RM.lenis) {
             RM.lenis.scrollTo(target, {
-                duration: options.duration || 1.4,
+                duration: options.duration || 0.65,
                 offset: options.offset || 0
             });
             return;

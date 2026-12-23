@@ -32,17 +32,11 @@
             return;
         }
 
-        var i = 0;
-        function nextLine() {
-            if (i >= BOOT_LINES.length) {
-                RM.after('boot', finishBoot, 160);
-                return;
-            }
-            RM.txt(typing, BOOT_LINES[i]);
-            i += 1;
-            RM.after('boot', nextLine, 260);
-        }
-        RM.after('boot', nextLine, 80);
+        RM.txt(typing, BOOT_LINES[0]);
+        RM.after('boot', function () {
+            RM.txt(typing, BOOT_LINES[1]);
+            RM.after('boot', finishBoot, 90);
+        }, 90);
     }
 
     /* ----------------------------------------------------------------------

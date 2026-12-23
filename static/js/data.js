@@ -513,7 +513,7 @@
 
         if (typeof RM.animateValue === 'function') {
             var cfg = Object.assign({ from: startVal, comma: true }, opts || {});
-            bootAnimate(el, target, 2618, cfg);
+            bootAnimate(el, target, 950, cfg);
         } else {
             RM.txt(el, String(target));
         }
@@ -533,12 +533,12 @@
         el.setAttribute('data-text', String(target));
 
         var rect = el.getBoundingClientRect();
-        var inViewport = rect.top < window.innerHeight * 0.96 && rect.bottom > 0;
+        var inViewport = rect.top < window.innerHeight * 1.05 && rect.bottom > 0;
         if (el.dataset.animated === 'true' || inViewport) {
             var current = parseInt(String(el.textContent || '0').replace(/,/g, ''), 10) || 0;
             el.dataset.animated = 'true';
             if (typeof RM.animateValue === 'function') {
-                bootAnimate(el, target, 2618, { from: current === target ? 0 : current, comma: true });
+                bootAnimate(el, target, 950, { from: current === target ? 0 : current, comma: true });
             } else {
                 RM.txt(el, count(target));
             }
@@ -580,54 +580,164 @@
 
     function drawLeetcodeRing(easy, medium, hard) {
         var t = tokens();
-        var label = 'Solved problems by difficulty: ' + easy + ' easy, ' + medium + ' medium, ' + hard + ' hard.';
         var total = easy + medium + hard;
+        var label = 'Solved problems by difficulty: ' + easy + ' easy, ' + medium + ' medium, ' + hard + ' hard.';
+        var boxSelectors = ['.box-easy', '.box-med', '.box-hard'];
+        var sliceLabels = ['EASY', 'MEDIUM', 'HARD'];
+        var sliceCounts = [easy, medium, hard];
+        var ringLabel = RM.$('.ring-center .ring-label');
+        var ringTotal = RM.$('#lc-total');
 
-        drawChart('lcDoughnutChart', {
-            type: 'doughnut',
-            data: {
-                labels: ['Easy', 'Medium', 'Hard'],
-                datasets: [{
-                    data: [easy, medium, hard],
-                    backgroundColor: ['#51D88A', '#D6AE68', '#E06C75'],
-                    borderColor: rgba('#07090C', 1),
-                    borderWidth: 2,
-                    hoverOffset: 8,
-                    hoverBorderWidth: 0,
-                    hoverBorderColor: rgba('#07090C', 0.5)
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '72%',
-                layout: {
-                    padding: 10
+        function highlightDifficulty(idx) {
+            boxSelectors.forEach(function (sel, i) {
+                var card = RM.$(sel);
+                if (card) card.classList.toggle('is-highlighted', i === idx);
+            });
+            if (idx >= 0 && idx < 3 && ringLabel && ringTotal) {
+                var pct = total > 0 ? Math.round((sliceCounts[idx] / total) * 100) : 0;
+                RM.txt(ringLabel, sliceLabels[idx] + ' \u2022 ' + pct + '%');
+                RM.txt(ringTotal, count(sliceCounts[idx]));
+            } else if (ringLabel && ringTotal) {
+                RM.txt(ringLabel, 'SOLVED');
+                RM.txt(ringTotal, count(total));
+            }
+        }
+
+        var canvas = RM.$('#lcDoughnutChart');
+        if (!canvas) return;
+
+        ensureChart().then(function (Chart) {
+            var existing = Chart.getChart ? Chart.getChart(canvas) : null;
+            if (existing) existing.destroy();
+
+            canvas.setAttribute('role', 'img');
+            canvas.setAttribute('aria-label', label);
+
+            var instance = new Chart(canvas, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Easy', 'Medium', 'Hard'],
+                    datasets: [{
+                        data: [easy, medium, hard],
+                        backgroundColor: ['#51D88A', '#D6AE68', '#E06C75'],
+                        hoverBackgroundColor: ['#63E99B', '#E5C07B', '#F07D86'],
+                        borderColor: rgba('#0B0E14', 1),
+                        borderWidth: 3,
+                        hoverOffset: 10,
+                        hoverBorderWidth: 2,
+                        hoverBorderColor: '#FFFFFF'
+                    }]
                 },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: rgba('#04060A', 0.95),
-                        borderColor: t.line,
-                        borderWidth: 1,
-                        padding: 12,
-                        titleFont: { size: 13, weight: '600' },
-                        bodyFont: { size: 12 },
-                        callbacks: {
-                            label: function(context) {
-                                var value = context.parsed;
-                                var percentage = Math.round((value / total) * 100);
-                                return context.label + ': ' + value + ' problems (' + percentage + '%)';
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+                    cutout: '70%',
+                    layout: { padding: 12 },
+                    onHover: function (_evt, elements) {
+                        highlightDifficulty(elements && elements.length ? elements[0].index : -1);
+                    },
+                    onClick: function (_evt, elements) {
+                        if (!elements || !elements.length) {
+                            highlightDifficulty(-1);
+                            return;
+                        }
+                        var idx = elements[0].index;
+                        highlightDifficulty(idx);
+                        var card = RM.$(boxSelectors[idx]);
+                        if (card && typeof card.click === 'function') {
+                            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: rgba('#04060A', 0.96),
+                            borderColor: t.line,
+                            borderWidth: 1,
+                            padding: 12,
+                            titleFont: { size: 13, weight: '600' },
+                            bodyFont: { size: 12 },
+                            callbacks: {
+                                label: function (context) {
+                                    var value = context.parsed;
+                                    var percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                                    return context.label + ': ' + value + ' problems (' + percentage + '%)';
+                                }
                             }
                         }
+                    },
+                    animation: RM.reduced() ? false : {
+                        duration: 720,
+                        easing: 'easeOutQuart',
+                        animateScale: true,
+                        animateRotate: true
                     }
-                },
-                animation: {
-                    animateScale: true,
-                    animateRotate: true
                 }
-            }
-        }, label);
+            });
+
+            RM.on(S, canvas, 'mouseleave', function () { highlightDifficulty(-1); });
+            boxSelectors.forEach(function (sel, idx) {
+                var card = RM.$(sel);
+                if (!card) return;
+                RM.on(S, card, 'mouseenter', function () {
+                    instance.setActiveElements([{ datasetIndex: 0, index: idx }]);
+                    instance.update('none');
+                    highlightDifficulty(idx);
+                });
+                RM.on(S, card, 'mouseleave', function () {
+                    instance.setActiveElements([]);
+                    instance.update('none');
+                    highlightDifficulty(-1);
+                });
+            });
+            RM.onTeardown(S, function () { instance.destroy(); });
+        }).catch(function () {
+            renderLeetcodeRingSvgFallback(canvas, easy, medium, hard, label);
+        });
+    }
+
+    function renderLeetcodeRingSvgFallback(canvas, easy, medium, hard, label) {
+        var parent = canvas.parentNode;
+        if (!parent) return;
+        canvas.hidden = true;
+        var existing = RM.$('.lc-ring-svg-fallback', parent);
+        if (existing) existing.remove();
+        var total = Math.max(easy + medium + hard, 1);
+        var r = 84;
+        var circ = 2 * Math.PI * r;
+        var segments = [
+            { val: easy, color: '#51D88A' },
+            { val: medium, color: '#D6AE68' },
+            { val: hard, color: '#E06C75' }
+        ];
+        var svgNS = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', '0 0 220 220');
+        svg.setAttribute('class', 'lc-ring-svg-fallback');
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', label);
+        svg.style.width = '100%';
+        svg.style.height = '100%';
+        svg.style.transform = 'rotate(-90deg)';
+
+        var offset = 0;
+        segments.forEach(function (seg) {
+            if (!seg.val) return;
+            var dash = (seg.val / total) * circ;
+            var circle = document.createElementNS(svgNS, 'circle');
+            circle.setAttribute('cx', '110');
+            circle.setAttribute('cy', '110');
+            circle.setAttribute('r', String(r));
+            circle.setAttribute('fill', 'none');
+            circle.setAttribute('stroke', seg.color);
+            circle.setAttribute('stroke-width', '26');
+            circle.setAttribute('stroke-dasharray', Math.max(0, dash - 3) + ' ' + circ);
+            circle.setAttribute('stroke-dashoffset', String(-offset));
+            svg.appendChild(circle);
+            offset += dash;
+        });
+        parent.appendChild(svg);
     }
 
     function renderLeetcodeBento(data) {
@@ -636,7 +746,7 @@
         var rankEl = RM.$('#lc-rank');
         if (rankEl) {
             if (hasCount(data.ranking) && typeof RM.animateValue === 'function') {
-                bootAnimate(rankEl, num(data.ranking), 2618, { from: 0, comma: true });
+                bootAnimate(rankEl, num(data.ranking), 950, { from: 0, comma: true });
             } else {
                 RM.txt(rankEl, hasCount(data.ranking) ? count(data.ranking) : '—');
             }
@@ -645,7 +755,7 @@
         var accEl = RM.$('#lc-acceptance');
         if (accEl) {
             if (hasCount(data.acceptance_rate) && typeof RM.animateValue === 'function') {
-                bootAnimate(accEl, num(data.acceptance_rate), 2400, { from: 0, decimals: 1, suffix: '%', comma: false });
+                bootAnimate(accEl, num(data.acceptance_rate), 950, { from: 0, decimals: 1, suffix: '%', comma: false });
             } else {
                 RM.txt(accEl, hasCount(data.acceptance_rate) ? num(data.acceptance_rate).toFixed(1) + '%' : '—');
             }
@@ -654,7 +764,7 @@
         var subsEl = RM.$('#lc-total-subs');
         if (subsEl) {
             if (hasCount(data.total_submissions) && typeof RM.animateValue === 'function') {
-                bootAnimate(subsEl, num(data.total_submissions), 2618, { from: 0, comma: true });
+                bootAnimate(subsEl, num(data.total_submissions), 950, { from: 0, comma: true });
             } else {
                 RM.txt(subsEl, dash(data.total_submissions));
             }
