@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" role="img" aria-label="Microsoft Azure Fundamentals Certificate Sample Preview">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D1117"/>
+      <stop offset="100%" stop-color="#141C27"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A9844F"/>
+      <stop offset="50%" stop-color="#E2C27D"/>
+      <stop offset="100%" stop-color="#FFF0C2"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="820" rx="28" fill="url(#bg)"/>
+  <rect x="28" y="28" width="1144" height="764" rx="20" fill="none" stroke="rgba(214,174,104,0.34)" stroke-width="2"/>
+  <rect x="44" y="44" width="1112" height="732" rx="14" fill="none" stroke="rgba(180,187,196,0.12)" stroke-width="1"/>
+  <!-- Microsoft 4-square emblem -->
+  <g transform="translate(88, 86)">
+    <rect x="0" y="0" width="22" height="22" rx="2" fill="#F25022" opacity="0.9"/>
+    <rect x="26" y="0" width="22" height="22" rx="2" fill="#7FBA00" opacity="0.9"/>
+    <rect x="0" y="26" width="22" height="22" rx="2" fill="#00A4EF" opacity="0.9"/>
+    <rect x="26" y="26" width="22" height="22" rx="2" fill="#FFB900" opacity="0.9"/>
+    <text x="68" y="34" fill="#F4F5F7" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="26" font-weight="600" letter-spacing="1">MICROSOFT CERTIFIED</text>
+  </g>
+  <rect x="88" y="168" width="180" height="2" fill="url(#gold)"/>
+  <text x="88" y="220" fill="#8E99A8" font-family="JetBrains Mono, monospace" font-size="16" letter-spacing="3">CREDENTIAL AWARDED TO</text>
+  <text x="88" y="294" fill="#F4F5F7" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="54" font-weight="700" letter-spacing="-1">RAJ MAHESHWARI</text>
+  <text x="88" y="372" fill="#B4BBC4" font-family="Inter, Segoe UI, sans-serif" font-size="24">has successfully passed certification requirements for</text>
+  <text x="88" y="446" fill="url(#gold)" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="44" font-weight="700">Microsoft Azure &amp; AI (AZ-900 / 98)</text>
+  <text x="88" y="502" fill="#8E99A8" font-family="Inter, Segoe UI, sans-serif" font-size="20">Cloud Architecture • Security &amp; Governance • AI Workloads on Azure</text>
+  <!-- Verification badge & seal -->
+  <g transform="translate(960, 480)">
+    <circle cx="80" cy="80" r="76" fill="rgba(214,174,104,0.08)" stroke="url(#gold)" stroke-width="2.5"/>
+    <circle cx="80" cy="80" r="60" fill="none" stroke="rgba(214,174,104,0.4)" stroke-dasharray="6 4" stroke-width="1.5"/>
+    <text x="80" y="74" text-anchor="middle" fill="#FFF0C2" font-family="JetBrains Mono, monospace" font-size="22" font-weight="700">98</text>
+    <text x="80" y="102" text-anchor="middle" fill="#D6AE68" font-family="JetBrains Mono, monospace" font-size="12" letter-spacing="2">VERIFIED</text>
+  </g>
+  <line x1="88" y1="670" x2="860" y2="670" stroke="rgba(180,187,196,0.16)" stroke-width="1"/>
+  <text x="88" y="715" fill="#8E99A8" font-family="JetBrains Mono, monospace" font-size="16">ISSUED 2025  •  EXAM CODE: AZ-900 / 98</text>
+  <rect x="820" y="700" width="300" height="32" rx="16" fill="rgba(98,230,232,0.08)" stroke="rgba(98,230,232,0.3)" stroke-width="1"/>
+  <text x="970" y="721" text-anchor="middle" fill="#62E6E8" font-family="JetBrains Mono, monospace" font-size="12" letter-spacing="1">SAMPLE PREVIEW • UPLOAD IMAGE LATER</text>
+</svg>

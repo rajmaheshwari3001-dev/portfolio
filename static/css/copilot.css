@@ -436,8 +436,20 @@
         height: 70vh;
     }
     .copilot-orb-container {
-        bottom: 105px; /* Above the mobile bottom nav */
-        right: 16px;
+        bottom: 92px;
+        right: 12px;
+    }
+    .copilot-orb {
+        width: 44px;
+        height: 44px;
+        box-shadow: 0 6px 18px rgba(6, 182, 212, 0.28);
+        animation: none;
+    }
+    .copilot-orb i {
+        font-size: 20px;
+    }
+    .copilot-tooltip {
+        display: none;
     }
 }
 

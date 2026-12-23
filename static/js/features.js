@@ -99,13 +99,11 @@
         var link = RM.$('.bottom-nav-link.active', nav) || RM.$('.bottom-nav-link', nav);
         if (!link) { indicator.style.opacity = '0'; return; }
 
-        var navRect = nav.getBoundingClientRect();
-        var linkRect = link.getBoundingClientRect();
-        if (!linkRect.width) { indicator.style.opacity = '0'; return; }
+        if (!link.offsetWidth) { indicator.style.opacity = '0'; return; }
 
         indicator.style.opacity = '1';
-        indicator.style.width = linkRect.width + 'px';
-        indicator.style.left = (linkRect.left - navRect.left) + 'px';
+        indicator.style.width = link.offsetWidth + 'px';
+        indicator.style.left = link.offsetLeft + 'px';
     };
 
     function initNav(scope) {
@@ -1051,12 +1049,181 @@
     }
 
     /* ----------------------------------------------------------------------
+       Interactive Stacked Certificate Deck (/journey)
+       ---------------------------------------------------------------------- */
+    function initCertStack(scope) {
+        var showcase = RM.$('#cert-stack');
+        var deck = RM.$('#cert-deck');
+        if (!showcase || !deck) return;
+
+        var cards = RM.$$('.cert-card', deck);
+        if (!cards.length) return;
+
+        var total = cards.length;
+        var activeIdx = 0;
+        var mode = 'stacked';
+        var busy = false;
+
+        var counterEl = RM.$('#cert-counter', showcase);
+        var titleEl = RM.$('#cert-active-title', showcase);
+        var orgEl = RM.$('#cert-active-org', showcase);
+        var descEl = RM.$('#cert-active-desc', showcase);
+        var dots = RM.$$('.cert-dot', showcase);
+        var modeBtns = RM.$$('[data-cert-mode]', showcase);
+        var modal = RM.$('#cert-modal');
+        var modalImg = RM.$('#cert-modal-img');
+        var modalCap = RM.$('#cert-modal-caption');
+
+        function syncMeta() {
+            var card = cards[activeIdx];
+            if (!card) return;
+            var pad = activeIdx + 1 < 10 ? '0' + (activeIdx + 1) : String(activeIdx + 1);
+            var tot = total < 10 ? '0' + total : String(total);
+            if (counterEl) RM.txt(counterEl, pad + ' / ' + tot);
+            if (titleEl) RM.txt(titleEl, card.getAttribute('data-title') || '');
+            if (orgEl) RM.txt(orgEl, card.getAttribute('data-org') || '');
+            if (descEl) RM.txt(descEl, card.getAttribute('data-desc') || '');
+            dots.forEach(function (dot, i) {
+                var on = i === activeIdx;
+                dot.classList.toggle('is-active', on);
+                dot.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+        }
+
+        function assignPositions() {
+            cards.forEach(function (card, i) {
+                var pos = (i - activeIdx + total) % total;
+                card.setAttribute('data-stack-pos', String(pos));
+                card.classList.toggle('is-front', pos === 0);
+            });
+            syncMeta();
+        }
+
+        function stepTo(nextIdx, direction) {
+            if (busy || nextIdx === activeIdx) return;
+            var prevCard = cards[activeIdx];
+            if (mode === 'spread' || RM.reduced()) {
+                activeIdx = nextIdx;
+                assignPositions();
+                return;
+            }
+
+            busy = true;
+            var animClass = direction < 0 ? 'is-peeling-prev' : 'is-peeling-next';
+            prevCard.classList.add(animClass);
+
+            RM.after(scope, function () {
+                activeIdx = nextIdx;
+                assignPositions();
+            }, 190);
+
+            RM.after(scope, function () {
+                prevCard.classList.remove('is-peeling-next', 'is-peeling-prev');
+                busy = false;
+            }, 480);
+        }
+
+        function next() { stepTo((activeIdx + 1) % total, 1); }
+        function prev() { stepTo((activeIdx - 1 + total) % total, -1); }
+
+        function openModal(card) {
+            if (!modal || !card) return;
+            var img = RM.$('img', card);
+            if (modalImg && img) {
+                modalImg.src = img.currentSrc || img.src;
+                modalImg.alt = img.alt || '';
+            }
+            if (modalCap) RM.txt(modalCap, (card.getAttribute('data-title') || '') + ' — ' + (card.getAttribute('data-org') || ''));
+            modal.hidden = false;
+            RM.after(scope, function () { modal.classList.add('is-open'); }, 15);
+        }
+
+        function closeModal() {
+            if (!modal) return;
+            modal.classList.remove('is-open');
+            RM.after(scope, function () { modal.hidden = true; }, 220);
+        }
+
+        var prevBtn = RM.$('#cert-prev-btn', showcase);
+        var nextBtn = RM.$('#cert-next-btn', showcase);
+        var inspectBtn = RM.$('#cert-inspect-btn', showcase);
+        if (prevBtn) RM.on(scope, prevBtn, 'click', prev);
+        if (nextBtn) RM.on(scope, nextBtn, 'click', next);
+        if (inspectBtn) RM.on(scope, inspectBtn, 'click', function () { openModal(cards[activeIdx]); });
+
+        dots.forEach(function (dot) {
+            RM.on(scope, dot, 'click', function () {
+                var idx = parseInt(dot.getAttribute('data-cert-idx'), 10);
+                if (!isNaN(idx)) stepTo(idx, idx > activeIdx ? 1 : -1);
+            });
+        });
+
+        modeBtns.forEach(function (btn) {
+            RM.on(scope, btn, 'click', function () {
+                var m = btn.getAttribute('data-cert-mode') || 'stacked';
+                if (m === mode) return;
+                mode = m;
+                modeBtns.forEach(function (b) {
+                    var on = b === btn;
+                    b.classList.toggle('is-active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                deck.classList.toggle('is-stacked', mode === 'stacked');
+                deck.classList.toggle('is-spread', mode === 'spread');
+            });
+        });
+
+        cards.forEach(function (card, idx) {
+            RM.on(scope, card, 'click', function () {
+                if (mode === 'spread') {
+                    activeIdx = idx;
+                    assignPositions();
+                    openModal(card);
+                    return;
+                }
+                if (idx === activeIdx) next();
+                else stepTo(idx, 1);
+            });
+        });
+
+        RM.on(scope, deck, 'keydown', function (event) {
+            if (event.key === 'ArrowRight') { event.preventDefault(); next(); }
+            else if (event.key === 'ArrowLeft') { event.preventDefault(); prev(); }
+            else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openModal(cards[activeIdx]); }
+        });
+
+        var touchStartX = null;
+        RM.on(scope, deck, 'touchstart', function (e) {
+            touchStartX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : null;
+        }, { passive: true });
+        RM.on(scope, deck, 'touchend', function (e) {
+            if (touchStartX == null) return;
+            var dx = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : touchStartX) - touchStartX;
+            touchStartX = null;
+            if (Math.abs(dx) < 36) return;
+            if (dx < 0) next(); else prev();
+        }, { passive: true });
+
+        if (modal) {
+            RM.$$('[data-cert-close]', modal).forEach(function (el) {
+                RM.on(scope, el, 'click', closeModal);
+            });
+            RM.on(scope, document, 'keydown', function (e) {
+                if (e.key === 'Escape' && !modal.hidden) closeModal();
+            });
+        }
+
+        assignPositions();
+    }
+
+    /* ----------------------------------------------------------------------
        Entry point
        ---------------------------------------------------------------------- */
     RM.initFeatures = function (scope) {
         initAnchors(scope);
         initNav(scope);
         initSkillNetwork(scope);
+        initCertStack(scope);
         initTilt(scope);
         initPointerGlow(scope);
         initSchematic(scope);

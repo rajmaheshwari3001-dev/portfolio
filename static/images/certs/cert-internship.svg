@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" role="img" aria-label="Internship Completion Certificate Sample Preview">
+  <defs>
+    <linearGradient id="bgI" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090D12"/>
+      <stop offset="100%" stop-color="#171622"/>
+    </linearGradient>
+    <linearGradient id="silverGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F4F5F7"/>
+      <stop offset="100%" stop-color="#D6AE68"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="820" rx="28" fill="url(#bgI)"/>
+  <rect x="28" y="28" width="1144" height="764" rx="20" fill="none" stroke="rgba(180,187,196,0.26)" stroke-width="2"/>
+  <rect x="44" y="44" width="1112" height="732" rx="14" fill="none" stroke="rgba(214,174,104,0.18)" stroke-width="1"/>
+  <g transform="translate(88, 86)">
+    <circle cx="24" cy="24" r="22" fill="rgba(214,174,104,0.12)" stroke="#D6AE68" stroke-width="2"/>
+    <path d="M16 24l6 6 12-12" fill="none" stroke="#D6AE68" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="32" fill="#F4F5F7" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="26" font-weight="600" letter-spacing="1">INTERNSHIP CREDENTIAL</text>
+  </g>
+  <rect x="88" y="168" width="180" height="2" fill="url(#silverGold)"/>
+  <text x="88" y="220" fill="#8E99A8" font-family="JetBrains Mono, monospace" font-size="16" letter-spacing="3">EXPERIENCE CERTIFICATION</text>
+  <text x="88" y="294" fill="#F4F5F7" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="54" font-weight="700" letter-spacing="-1">RAJ MAHESHWARI</text>
+  <text x="88" y="372" fill="#B4BBC4" font-family="Inter, Segoe UI, sans-serif" font-size="24">for successful hands-on engineering contributions during</text>
+  <text x="88" y="446" fill="url(#silverGold)" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="42" font-weight="700">AI / Software Engineering Internship</text>
+  <text x="88" y="502" fill="#8E99A8" font-family="Inter, Segoe UI, sans-serif" font-size="20">Organization &amp; Program Title Pending Final Document Upload</text>
+  <g transform="translate(960, 480)">
+    <circle cx="80" cy="80" r="76" fill="rgba(214,174,104,0.08)" stroke="#D6AE68" stroke-width="2.5"/>
+    <text x="80" y="76" text-anchor="middle" fill="#F4F5F7" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700">INTERN</text>
+    <text x="80" y="102" text-anchor="middle" fill="#D6AE68" font-family="JetBrains Mono, monospace" font-size="12" letter-spacing="2">2026</text>
+  </g>
+  <line x1="88" y1="670" x2="860" y2="670" stroke="rgba(180,187,196,0.16)" stroke-width="1"/>
+  <text x="88" y="715" fill="#8E99A8" font-family="JetBrains Mono, monospace" font-size="16">STATUS: TEST PREVIEW  •  READY FOR SCAN REPLACEMENT</text>
+  <rect x="820" y="700" width="300" height="32" rx="16" fill="rgba(214,174,104,0.10)" stroke="rgba(214,174,104,0.35)" stroke-width="1"/>
+  <text x="970" y="721" text-anchor="middle" fill="#D6AE68" font-family="JetBrains Mono, monospace" font-size="12" letter-spacing="1">UPLOAD REAL CERTIFICATE LATER</text>
+</svg>

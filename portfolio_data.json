@@ -20,10 +20,22 @@
       "description": "Specialization in Artificial Intelligence and Machine Learning. Coursework includes Deep Learning, Data Structures, Computer Vision, NLP, and Database Systems."
     },
     {
-      "title": "Microsoft Azure Fundamentals (AZ-900)",
+      "title": "Microsoft Certified (AZ-900 / 98)",
       "organization": "Microsoft Certified",
       "date": "2025",
       "description": "Cloud computing concepts, Azure services, security, compliance, and cloud-based machine learning infrastructure."
+    },
+    {
+      "title": "Intermediate Machine Learning",
+      "organization": "Kaggle",
+      "date": "2025",
+      "description": "Cross-validation, scikit-learn pipelines, missing-value imputation, XGBoost, and data leakage prevention."
+    },
+    {
+      "title": "AI / Software Engineering Internship",
+      "organization": "Industry Internship (Upload Pending)",
+      "date": "2026",
+      "description": "Hands-on engineering internship credential."
     },
     {
       "title": "AI/ML Bootcamp 2026",

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" role="img" aria-label="Kaggle Intermediate Machine Learning Certificate Sample Preview">
+  <defs>
+    <linearGradient id="bgK" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07090C"/>
+      <stop offset="100%" stop-color="#0F1923"/>
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#62E6E8"/>
+      <stop offset="100%" stop-color="#4D9FFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="820" rx="28" fill="url(#bgK)"/>
+  <rect x="28" y="28" width="1144" height="764" rx="20" fill="none" stroke="rgba(98,230,232,0.34)" stroke-width="2"/>
+  <rect x="44" y="44" width="1112" height="732" rx="14" fill="none" stroke="rgba(180,187,196,0.12)" stroke-width="1"/>
+  <!-- Kaggle stylized K emblem -->
+  <g transform="translate(88, 86)">
+    <rect x="0" y="0" width="48" height="48" rx="10" fill="rgba(98,230,232,0.12)" stroke="#62E6E8" stroke-width="2"/>
+    <text x="24" y="34" text-anchor="middle" fill="#62E6E8" font-family="Space Grotesk, sans-serif" font-size="28" font-weight="700">K</text>
+    <text x="68" y="33" fill="#F4F5F7" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="26" font-weight="600" letter-spacing="1">KAGGLE LEARN CREDENTIAL</text>
+  </g>
+  <rect x="88" y="168" width="180" height="2" fill="url(#cyanGrad)"/>
+  <text x="88" y="220" fill="#8E99A8" font-family="JetBrains Mono, monospace" font-size="16" letter-spacing="3">CERTIFICATE OF COMPLETION</text>
+  <text x="88" y="294" fill="#F4F5F7" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="54" font-weight="700" letter-spacing="-1">RAJ MAHESHWARI</text>
+  <text x="88" y="372" fill="#B4BBC4" font-family="Inter, Segoe UI, sans-serif" font-size="24">has completed the Kaggle micro-course curriculum</text>
+  <text x="88" y="446" fill="url(#cyanGrad)" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="44" font-weight="700">Intermediate Machine Learning</text>
+  <text x="88" y="502" fill="#8E99A8" font-family="Inter, Segoe UI, sans-serif" font-size="20">Missing Values • Pipelines • Cross-Validation • XGBoost &amp; Data Leakage</text>
+  <!-- Graph badge -->
+  <g transform="translate(960, 480)">
+    <circle cx="80" cy="80" r="76" fill="rgba(98,230,232,0.08)" stroke="#62E6E8" stroke-width="2.5"/>
+    <polyline points="42,102 68,78 90,90 118,52" fill="none" stroke="#62E6E8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="118" cy="52" r="5" fill="#D6AE68"/>
+    <text x="80" y="128" text-anchor="middle" fill="#62E6E8" font-family="JetBrains Mono, monospace" font-size="12" letter-spacing="2">ML TIER II</text>
+  </g>
+  <line x1="88" y1="670" x2="860" y2="670" stroke="rgba(180,187,196,0.16)" stroke-width="1"/>
+  <text x="88" y="715" fill="#8E99A8" font-family="JetBrains Mono, monospace" font-size="16">PLATFORM: KAGGLE  •  LEVEL: INTERMEDIATE ML</text>
+  <rect x="820" y="700" width="300" height="32" rx="16" fill="rgba(98,230,232,0.08)" stroke="rgba(98,230,232,0.3)" stroke-width="1"/>
+  <text x="970" y="721" text-anchor="middle" fill="#62E6E8" font-family="JetBrains Mono, monospace" font-size="12" letter-spacing="1">SAMPLE PREVIEW • UPLOAD IMAGE LATER</text>
+</svg>

@@ -21,14 +21,77 @@
                         </div>
                     </div>
                     
-                    <!-- Certification -->
-                    <div class="credential-card hover-glow glow-amber scroll-fade-up delay-1">
-                        <div class="cred-icon"><i aria-hidden="true" class="ph ph-cloud"></i></div>
-                        <div class="cred-content">
-                            <h3 class="cred-title">Microsoft Azure Fundamentals (AZ-900)</h3>
-                            <p class="cred-org">Microsoft Certified</p>
-                            <p class="cred-date">2025</p>
-                            <p class="cred-detail">Cloud computing concepts, Azure services, security, compliance, and cloud-based machine learning infrastructure.</p>
+                    <!-- Interactive Stacked Certificate Deck -->
+                    <div id="cert-stack" class="cert-showcase scroll-fade-up delay-1" role="region" aria-label="Interactive certificate stack">
+                        <div class="cert-info-pane">
+                            <div class="cert-pane-top">
+                                <span class="eyebrow">CERTIFICATIONS / STACKED DECK</span>
+                                <div class="cert-mode-tabs" role="group" aria-label="Certificate layout mode">
+                                    <button type="button" class="cert-mode-btn is-active" data-cert-mode="stacked" aria-pressed="true">STACKED</button>
+                                    <button type="button" class="cert-mode-btn" data-cert-mode="spread" aria-pressed="false">SPREAD</button>
+                                </div>
+                            </div>
+                            <div class="cert-meta-block">
+                                <span class="cert-counter" id="cert-counter">01 / 03</span>
+                                <h3 class="cert-active-title" id="cert-active-title">Microsoft Azure &amp; AI (AZ-900 / 98)</h3>
+                                <p class="cert-active-org" id="cert-active-org">Microsoft Certified &bull; 2025</p>
+                                <p class="cert-active-desc" id="cert-active-desc">Cloud architecture, Azure security &amp; compliance, and foundational AI/ML workloads (Sample test preview — ready for final image upload).</p>
+                            </div>
+                            <div class="cert-controls">
+                                <button type="button" class="view-btn" id="cert-prev-btn" aria-label="Previous certificate">
+                                    <i aria-hidden="true" class="ph ph-arrow-left"></i> PREV
+                                </button>
+                                <button type="button" class="view-btn" id="cert-next-btn" aria-label="Next certificate">
+                                    NEXT <i aria-hidden="true" class="ph ph-arrow-right"></i>
+                                </button>
+                                <button type="button" class="view-btn" id="cert-inspect-btn" aria-label="Inspect full certificate preview">
+                                    <i aria-hidden="true" class="ph ph-magnifying-glass-plus"></i> INSPECT
+                                </button>
+                            </div>
+                            <div class="cert-dots" id="cert-dots" role="tablist" aria-label="Select certificate">
+                                <button type="button" class="cert-dot is-active" data-cert-idx="0" aria-label="Microsoft Certificate" aria-selected="true"></button>
+                                <button type="button" class="cert-dot" data-cert-idx="1" aria-label="Kaggle Intermediate ML Certificate" aria-selected="false"></button>
+                                <button type="button" class="cert-dot" data-cert-idx="2" aria-label="Internship Certificate" aria-selected="false"></button>
+                            </div>
+                        </div>
+
+                        <div class="cert-deck is-stacked" id="cert-deck" tabindex="0" aria-label="Certificate stack — click card or use arrow keys to cycle">
+                            <article class="cert-card" data-cert-index="0" data-stack-pos="0"
+                                     data-title="Microsoft Azure &amp; AI (AZ-900 / 98)"
+                                     data-org="Microsoft Certified &bull; 2025"
+                                     data-desc="Cloud architecture, Azure security &amp; compliance, and foundational AI/ML workloads (Sample test preview — ready for final image upload).">
+                                <img src="{{ url_for('static', filename='images/certs/cert-microsoft.svg') }}?v={{ asset_version }}"
+                                     alt="Microsoft Certified 98 / AZ-900 preview" loading="lazy" decoding="async">
+                                <span class="cert-card-tag">01 &bull; MICROSOFT</span>
+                            </article>
+                            <article class="cert-card" data-cert-index="1" data-stack-pos="1"
+                                     data-title="Intermediate Machine Learning"
+                                     data-org="Kaggle Learn Credential &bull; 2025"
+                                     data-desc="Hands-on cross-validation, scikit-learn pipelines, XGBoost ensembles, and leakage-free feature engineering.">
+                                <img src="{{ url_for('static', filename='images/certs/cert-kaggle.svg') }}?v={{ asset_version }}"
+                                     alt="Kaggle Intermediate Machine Learning certificate preview" loading="lazy" decoding="async">
+                                <span class="cert-card-tag">02 &bull; KAGGLE ML</span>
+                            </article>
+                            <article class="cert-card" data-cert-index="2" data-stack-pos="2"
+                                     data-title="AI / Software Engineering Internship"
+                                     data-org="Internship Credential &bull; Upload Pending &bull; 2026"
+                                     data-desc="Industry internship credential slot prepared with sample artwork — ready to swap with the scanned certificate image.">
+                                <img src="{{ url_for('static', filename='images/certs/cert-internship.svg') }}?v={{ asset_version }}"
+                                     alt="Internship certificate sample preview" loading="lazy" decoding="async">
+                                <span class="cert-card-tag">03 &bull; INTERNSHIP</span>
+                            </article>
+                        </div>
+                    </div>
+
+                    <!-- Modal lightbox for fullscreen certificate preview -->
+                    <div class="cert-modal" id="cert-modal" role="dialog" aria-modal="true" aria-label="Certificate full preview" hidden>
+                        <div class="cert-modal-backdrop" data-cert-close></div>
+                        <div class="cert-modal-dialog">
+                            <button type="button" class="cert-modal-close" data-cert-close aria-label="Close certificate preview">
+                                <i aria-hidden="true" class="ph ph-x"></i>
+                            </button>
+                            <img id="cert-modal-img" src="" alt="">
+                            <p class="cert-modal-caption" id="cert-modal-caption"></p>
                         </div>
                     </div>
 
