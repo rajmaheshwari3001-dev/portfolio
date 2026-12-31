@@ -903,15 +903,16 @@ def contact_api():
             "fields": errors,
         }), 400
 
-    log.info("Contact submission received from domain=%s subject_len=%d", email.split("@")[-1], len(subject))
+    log.info("Contact submission validated from domain=%s subject_len=%d", email.split("@")[-1], len(subject))
     mailto_subject = quote(f"[Portfolio] {subject} — {name}")
     mailto_body = quote(f"From: {name} ({email})\n\n{message}")
     mailto_url = f"mailto:{PROFILE_CONFIG['email']}?subject={mailto_subject}&body={mailto_body}"
 
     return jsonify({
         "success": True,
-        "status": "success",
-        "message": "Your message is validated and ready! Click below if your mail client didn't open, or email directly.",
+        "status": "prepared",
+        "delivered": False,
+        "message": "Message checked. It has not been sent. Use the button to open it in your mail app.",
         "mailto": mailto_url,
     })
 

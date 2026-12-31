@@ -26,6 +26,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 const parts = [engineLabel];
                 if (d.build) parts.push(d.build);
                 if (statusText) statusText.textContent = parts.join(' · ');
+                var greeting = document.getElementById('copilot-greeting');
+                if (greeting) {
+                    greeting.textContent = d.llm === 'not_configured'
+                        ? 'Offline answers only. A Gemini API key is not configured, so replies come from the portfolio notes on this site.'
+                        : 'Ask about projects, skills, or experience. Answers use the portfolio on this site.';
+                }
                 if (statusDot) {
                     if (d.llm === 'not_configured') {
                         statusDot.style.background = '#f59e0b';

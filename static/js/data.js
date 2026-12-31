@@ -1142,7 +1142,12 @@
 
             if (result.state === 'error') {
                 setBadge('github', 'error');
-                if (heroGhPill) RM.txt(heroGhPill, '—');
+                if (heroGhPill) RM.txt(heroGhPill, 'unavailable');
+                if (homeRepos) {
+                    RM.txt(homeRepos, '—');
+                    var ghLabel = homeRepos.nextElementSibling;
+                    if (ghLabel) ghLabel.innerHTML = 'GITHUB<br>UNAVAILABLE';
+                }
                 if (onActivity) {
                     ['gh-profile', 'gh-langs', 'gh-repos', 'gh-stream'].forEach(function (key) {
                         notice(key, 'error', 'GITHUB OFFLINE', result.message, result.code, { label: 'RETRY', onClick: function () { loadGithub(true); } });
@@ -1203,6 +1208,8 @@
             }
         }).catch(function () {
             setBadge('github', 'error');
+            if (heroGhPill) RM.txt(heroGhPill, 'unavailable');
+            if (homeRepos) RM.txt(homeRepos, '—');
             var message = 'The request to the activity service did not complete.';
             if (onActivity) {
                 ['gh-profile', 'gh-langs', 'gh-repos', 'gh-stream'].forEach(function (key) {
@@ -1238,7 +1245,12 @@
 
             if (result.state === 'error') {
                 setBadge('leetcode', 'error');
-                if (heroLcPill) RM.txt(heroLcPill, '—');
+                if (heroLcPill) RM.txt(heroLcPill, 'unavailable');
+                if (homeLc) {
+                    RM.txt(homeLc, '—');
+                    var lcLabel = homeLc.nextElementSibling;
+                    if (lcLabel) lcLabel.innerHTML = 'LEETCODE<br>UNAVAILABLE';
+                }
                 var keys = onActivity ? ['lc-overview', 'lc-bento', 'lc-heatmap'] : [];
                 if (onDashboard) keys.push('dash-leetcode');
                 keys.forEach(function (key) {
@@ -1264,6 +1276,8 @@
             }
         }).catch(function () {
             setBadge('leetcode', 'error');
+            if (heroLcPill) RM.txt(heroLcPill, 'unavailable');
+            if (homeLc) RM.txt(homeLc, '—');
             var message = 'The request to the activity service did not complete.';
             var keys = onActivity ? ['lc-overview', 'lc-bento', 'lc-heatmap'] : [];
             if (onDashboard) keys.push('dash-leetcode');

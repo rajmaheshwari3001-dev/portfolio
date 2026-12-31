@@ -5,9 +5,10 @@ from config import PROFILE_CONFIG
 
 def get_linkedin_profile():
     return {
-        "status": "connected",
+        "status": "link",
+        "live": False,
         "url": PROFILE_CONFIG.get("linkedin_url"),
         "name": PROFILE_CONFIG.get("name"),
         "headline": "AI/ML Student • Software Builder",
-        "message": "View full professional background on LinkedIn."
+        "message": "Profile link only. LinkedIn data is not fetched live."
     }

@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ config.name }} | AI/ML Developer & Software Builder{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}Portfolio of Raj Maheshwari, an AI/ML developer building intelligent systems.{% endblock %}">
-    <meta name="keywords" content="Raj Maheshwari, AI, ML, Machine Learning, Python, Developer, Portfolio, GLA University">
     <meta name="author" content="Raj Maheshwari">
     <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#07090C">
@@ -186,29 +185,25 @@
     <!-- Floating Mobile Bottom Nav (Premium Pill Style) -->
     <nav id="mobile-bottom-nav" aria-label="Primary">
         <div class="nav-indicator"></div>
-        <a href="{{ url_for('index') }}" class="bottom-nav-link {% if request.endpoint == 'index' %}active{% endif %}" aria-label="Home">
-            <i aria-hidden="true" class="ph ph-house"></i>
-            <span class="bottom-nav-label">HOME</span>
-        </a>
         <a href="{{ url_for('projects') }}" class="bottom-nav-link {% if request.endpoint == 'projects' %}active{% endif %}" aria-label="Work">
             <i aria-hidden="true" class="ph ph-briefcase"></i>
             <span class="bottom-nav-label">WORK</span>
         </a>
-        <a href="{{ url_for('activity') }}" class="bottom-nav-link {% if request.endpoint == 'activity' %}active{% endif %}" aria-label="Activity">
-            <i aria-hidden="true" class="ph ph-activity"></i>
-            <span class="bottom-nav-label">ACTIVITY</span>
+        <a href="{{ url_for('skills') }}" class="bottom-nav-link {% if request.endpoint == 'skills' %}active{% endif %}" aria-label="Skills">
+            <i aria-hidden="true" class="ph ph-lightning"></i>
+            <span class="bottom-nav-label">SKILLS</span>
         </a>
-        <a href="{{ url_for('dashboard') }}" class="bottom-nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" aria-label="Dashboard stats">
-            <i aria-hidden="true" class="ph ph-chart-pie-slice"></i>
-            <span class="bottom-nav-label">STATS</span>
+        <a href="{{ url_for('journey') }}" class="bottom-nav-link {% if request.endpoint == 'journey' %}active{% endif %}" aria-label="Journey">
+            <i aria-hidden="true" class="ph ph-map-trifold"></i>
+            <span class="bottom-nav-label">JOURNEY</span>
+        </a>
+        <a href="{{ url_for('resume') }}" class="bottom-nav-link {% if request.endpoint == 'resume' %}active{% endif %}" aria-label="Resume">
+            <i aria-hidden="true" class="ph ph-file-pdf"></i>
+            <span class="bottom-nav-label">RESUME</span>
         </a>
         <a href="{{ url_for('contact') }}" class="bottom-nav-link {% if request.endpoint == 'contact' %}active{% endif %}" aria-label="Contact">
             <i aria-hidden="true" class="ph ph-envelope"></i>
             <span class="bottom-nav-label">CONTACT</span>
-        </a>
-        <a href="{{ url_for('resume') }}" class="bottom-nav-link {% if request.endpoint == 'resume' %}active{% endif %}" aria-label="Resume CV">
-            <i aria-hidden="true" class="ph ph-file-pdf"></i>
-            <span class="bottom-nav-label">CV</span>
         </a>
     </nav>
 
@@ -217,11 +212,8 @@
         <a href="{{ url_for('index') }}" class="nav-logo" aria-label="Raj Maheshwari Home">RM<span>.</span></a>
         <div class="nav-right">
             <ul class="top-nav-links">
-                <li><a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"><i aria-hidden="true" class="ph ph-house"></i> HOME</a></li>
                 <li><a href="{{ url_for('projects') }}" class="nav-link {% if request.endpoint == 'projects' %}active{% endif %}"><i aria-hidden="true" class="ph ph-briefcase"></i> WORK</a></li>
                 <li><a href="{{ url_for('skills') }}" class="nav-link {% if request.endpoint == 'skills' %}active{% endif %}"><i aria-hidden="true" class="ph ph-lightning"></i> SKILLS</a></li>
-                <li><a href="{{ url_for('activity') }}" class="nav-link {% if request.endpoint == 'activity' %}active{% endif %}"><i aria-hidden="true" class="ph ph-activity"></i> ACTIVITY</a></li>
-                <li><a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"><i aria-hidden="true" class="ph ph-chart-pie-slice"></i> STATS</a></li>
                 <li><a href="{{ url_for('journey') }}" class="nav-link {% if request.endpoint == 'journey' %}active{% endif %}"><i aria-hidden="true" class="ph ph-map-trifold"></i> JOURNEY</a></li>
                 <li><a href="{{ url_for('resume') }}" class="nav-link {% if request.endpoint == 'resume' %}active{% endif %}"><i aria-hidden="true" class="ph ph-file-pdf"></i> RESUME</a></li>
                 <li><a href="{{ url_for('contact') }}" class="nav-link {% if request.endpoint == 'contact' %}active{% endif %}"><i aria-hidden="true" class="ph ph-envelope"></i> CONTACT</a></li>
@@ -317,9 +309,7 @@
         </div>
         <div class="copilot-body" id="copilot-body" role="log" aria-live="polite" aria-atomic="false" data-lenis-prevent>
             <div class="copilot-msg ai" tabindex="0">
-                <p>👋 Hi! I'm Portfolio Copilot.</p>
-                <p>I can help you explore Raj's projects, skills, AI/ML work, and experience.</p>
-                <p>What would you like to know?</p>
+                <p id="copilot-greeting">Portfolio Copilot answers from Raj's portfolio. Checking whether live AI is configured.</p>
                 <div class="copilot-quick-actions" role="group" aria-label="Quick action prompts">
                     <button class="copilot-quick-btn" data-prompt="👨‍💼 Give me a recruiter summary">👨‍💼 Recruiter Summary</button>
                     <button class="copilot-quick-btn" data-prompt="🚀 Show me your best projects">🚀 Best Projects</button>

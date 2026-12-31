@@ -940,7 +940,7 @@
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.dataset.origText = submitBtn.textContent;
-                submitBtn.textContent = 'SENDING...';
+                submitBtn.textContent = 'PREPARING...';
             }
 
             fetch('/api/contact', {
@@ -966,14 +966,15 @@
                 if (statusBox) {
                     statusBox.hidden = false;
                     statusBox.dataset.state = 'success';
-                    RM.txt(statusBox, data.message || 'Message validated!');
+                    RM.txt(statusBox, data.message || 'Message checked. Open it in your mail app to send.');
                 }
                 if (mailtoWrap && data.mailto) {
                     var link = RM.$('a', mailtoWrap);
                     if (link) link.href = data.mailto;
                     mailtoWrap.hidden = false;
+                    if (data.delivered !== true) window.location.href = data.mailto;
                 }
-                RM.toast('Message prepared — ready to send!', 'success');
+                RM.toast('Message checked — open your mail app to send it.', 'info');
             })
             .catch(function () {
                 if (statusBox) {
@@ -985,7 +986,7 @@
             .finally(function () {
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.textContent = submitBtn.dataset.origText || 'SEND MESSAGE';
+                    submitBtn.textContent = submitBtn.dataset.origText || 'OPEN IN MAIL APP';
                 }
             });
         });

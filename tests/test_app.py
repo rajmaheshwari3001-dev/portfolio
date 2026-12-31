@@ -105,7 +105,11 @@ class PortfolioAppTests(unittest.TestCase):
             "message": "Interested in discussing an AI engineering internship.",
         })
         self.assertEqual(ok.status_code, 200)
-        self.assertIn("mailto", ok.get_json())
+        body = ok.get_json()
+        self.assertIn("mailto", body)
+        self.assertFalse(body["delivered"])
+        self.assertEqual(body["status"], "prepared")
+        self.assertNotIn("ready to send", body["message"].lower())
 
     def test_seo_robots_sitemap_and_single_h1(self):
         robots = self.client.get("/robots.txt")
